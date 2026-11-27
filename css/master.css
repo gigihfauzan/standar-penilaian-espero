@@ -1,0 +1,61 @@
+/* Tahap 2A: tabel, dialog, dan komponen data master. Memakai token dari tema.css. */
+.bar-ta{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin:.5rem 0 1rem}
+.bar-ta label{font-weight:600}
+.bar-ta select,.bar-alat input,.bar-alat select,.dialog select,.dialog input[type=text],.dialog input[type=number]{
+  min-height:44px;padding:.4rem .7rem;border:1px solid var(--garis-medan);border-radius:8px;background:var(--permukaan);color:var(--teks);font:inherit}
+.bar-alat{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-bottom:1rem}
+.bar-alat input[type=search]{flex:1;min-width:200px}
+.dialog input[type=text],.dialog input[type=number],.dialog select{width:100%}
+.kecil{min-height:36px!important;padding:.25rem .7rem!important;font-size:.875rem}
+.catatan{background:var(--primer-lembut);border:1px solid var(--primer);border-radius:8px;padding:.6rem .8rem;margin-bottom:1rem}
+.peringatan-kotak{background:var(--bahaya-lembut);color:var(--bahaya);border:1px solid var(--bahaya);border-radius:8px;padding:.6rem .8rem;margin-bottom:1rem}
+
+/* Tabel */
+.tabel-bungkus{overflow-x:auto;border:1px solid var(--garis);border-radius:12px;background:var(--permukaan);margin-bottom:1.25rem}
+.tabel{width:100%;border-collapse:collapse;font-size:.92rem}
+.tabel th,.tabel td{padding:.6rem .75rem;text-align:left;border-bottom:1px solid var(--garis);vertical-align:top}
+.tabel th{background:var(--primer-lembut);font-weight:700;white-space:nowrap}
+.tabel tr:last-child td{border-bottom:0}
+.tabel tr.nonaktif td{color:var(--teks-redup)}
+.tabel tr.baris-galat td{background:var(--bahaya-lembut)}
+.tabel .aksi{white-space:nowrap}
+.tabel .aksi .tombol,.tabel .aksi .tombol-sekunder{margin:0 .2rem .2rem 0}
+.galat-sel{color:var(--bahaya);font-weight:600}
+.ok-sel{color:var(--sukses);font-weight:600}
+.lencana.ok{background:var(--sukses-lembut);color:var(--sukses)}
+.lencana.peringatan{background:var(--bahaya-lembut);color:var(--bahaya)}
+.lencana{margin:0 .25rem .25rem 0}
+
+/* Dialog */
+.dialog{border:1px solid var(--garis);border-radius:12px;padding:0;background:var(--permukaan);color:var(--teks);
+  box-shadow:var(--bayangan);max-height:92vh;overflow:auto;margin:auto}
+.dialog::backdrop{background:rgba(0,0,0,.55)}
+.dialog-kepala{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.8rem 1.1rem;
+  border-bottom:1px solid var(--garis);position:sticky;top:0;background:var(--permukaan);z-index:1}
+.dialog-kepala h2{margin:0}
+.dialog-isi{padding:1.1rem}
+.dialog-kaki{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+
+/* Kotak centang, tab, chip */
+fieldset.kelompok{border:1px solid var(--garis-medan);border-radius:8px;padding:.6rem .9rem;margin:0 0 1rem}
+fieldset.kelompok legend{font-weight:600;padding:0 .3rem}
+.cek{display:flex;align-items:center;gap:.5rem;min-height:44px;padding:.2rem .5rem;border:1px solid var(--garis);
+  border-radius:8px;background:var(--permukaan);cursor:pointer}
+.cek input{width:20px;height:20px;flex:none}
+.grid-cek{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.5rem;margin-bottom:.75rem}
+.tab-bar{display:flex;gap:.4rem;margin-bottom:1rem;flex-wrap:wrap}
+.tab-bar button{min-height:44px;padding:.4rem 1.1rem;border-radius:8px;border:1px solid var(--garis-medan);
+  background:var(--permukaan);color:var(--teks);font:inherit;font-weight:600;cursor:pointer}
+.tab-bar button[aria-selected="true"]{background:var(--primer);color:var(--primer-teks);border-color:var(--primer)}
+.chip{display:inline-flex;align-items:center;gap:.3rem;background:var(--primer-lembut);border-radius:999px;
+  padding:.1rem .2rem .1rem .7rem;margin:0 .3rem .3rem 0;font-size:.85rem}
+.chip button{border:0;background:transparent;color:inherit;cursor:pointer;padding:.25rem;border-radius:50%;line-height:0}
+
+/* Kartu statistik beranda */
+.kartu-stat{background:var(--permukaan);border:1px solid var(--garis);border-radius:12px;padding:1rem;box-shadow:var(--bayangan)}
+.kartu-stat .angka{font-size:1.9rem;font-weight:800;color:var(--primer);line-height:1.1}
+.kartu-stat.peringatan .angka{color:var(--bahaya)}
+.kartu-stat .label{font-weight:600}
+.pintasan{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0 1.5rem}
+progress{width:100%;height:14px;accent-color:var(--primer)}
+.daftar-lengkap{margin:.25rem 0 0;padding-left:1.1rem}

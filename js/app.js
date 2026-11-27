@@ -10,11 +10,25 @@ import { renderGantiPassword } from './halaman/ganti-password.js';
 import { renderBeranda } from './halaman/beranda.js';
 import { renderPengaturan } from './halaman/pengaturan.js';
 import { renderTersedia } from './halaman/tersedia.js';
+import { renderTahunAjaran } from './halaman/tahun-ajaran.js';
+import { renderAkun } from './halaman/akun.js';
+import { renderKelas } from './halaman/kelas.js';
+import { renderMapel } from './halaman/mapel.js';
+import { renderPenugasan } from './halaman/penugasan.js';
 
 const akar = document.getElementById('aplikasi');
 let pengaturan = {};          // pengaturan publik (nama, logo, tema bawaan)
 let hentikanRouter = null;
 let perbaruiMerek = () => {};
+
+// Halaman yang sudah tersedia (selain beranda, ganti password, dan pengaturan yang ditangani khusus)
+const HALAMAN = {
+  '/tahun-ajaran': renderTahunAjaran,
+  '/akun': renderAkun,
+  '/kelas': renderKelas,
+  '/mapel': renderMapel,
+  '/penugasan': renderPenugasan
+};
 
 function terapkanPengaturan(p) {
   pengaturan = { ...pengaturan, ...p };
@@ -99,7 +113,8 @@ function bangunShell(pengguna) {
     else if (!bolehSyarat(pengguna, butir.syarat)) tampilKosong(wadah, 'Tidak ada akses', 'Akun Anda tidak memiliki hak untuk halaman ini.', 'lock');
     else if (path === '/pengaturan') {
       renderPengaturan(wadah, { setelahSimpan: (p) => { terapkanPengaturan(p); perbaruiMerek(); segarkanIkon(); } });
-    } else renderTersedia(wadah, butir);
+    } else if (HALAMAN[path]) HALAMAN[path](wadah, pengguna);
+    else renderTersedia(wadah, butir);
 
     segarkanIkon();
     isi.focus({ preventScroll: true });
