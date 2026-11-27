@@ -1,0 +1,131 @@
+/* =====================================================================
+   TOKEN TEMA
+   Variabel warna terpusat. Atribut html[data-tema] mengganti semua
+   nilai di sini tanpa menyentuh komponen.
+   ===================================================================== */
+
+:root {
+  /* Tipografi */
+  --font:  'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --mono:  ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --r:     10px;
+  --r-kecil: 6px;
+
+  /* Bayangan lembut */
+  --bayang-1: 0 1px 2px rgba(15,23,42,.05);
+  --bayang-2: 0 4px 16px rgba(15,23,42,.08);
+  --bayang-3: 0 12px 32px rgba(15,23,42,.12);
+}
+
+/* ------- Tema: Light Blue (bawaan) ------- */
+html[data-tema="light-blue"] {
+  --latar:      #f4f8fd;
+  --kartu:      #ffffff;
+  --kartu-2:    #f0f5fb;
+  --teks:       #0f1f38;
+  --teks-2:     #4a5a72;
+  --teks-3:     #7a8aa2;
+  --garis:      #d7e1ee;
+  --garis-2:    #e8eef6;
+  --aksen:      #1d64d8;
+  --aksen-2:    #174fb0;
+  --aksen-bg:   #e6f0fd;
+  --aksen-garis:#bed5f4;
+  --sukses:     #12803e;
+  --sukses-bg:  #ddf6e5;
+  --bahaya:     #b1231c;
+  --bahaya-bg:  #fde3e1;
+  --peringatan: #97660a;
+  --peringatan-bg:#fdf2d4;
+}
+
+/* ------- Tema: Teal ------- */
+html[data-tema="teal"] {
+  --latar:      #f1f9f7;
+  --kartu:      #ffffff;
+  --kartu-2:    #eaf6f3;
+  --teks:       #0b2621;
+  --teks-2:     #3f5c56;
+  --teks-3:     #6d857f;
+  --garis:      #cfdfda;
+  --garis-2:    #e1ebe7;
+  --aksen:      #0f7a6c;
+  --aksen-2:    #0a5f54;
+  --aksen-bg:   #d8f0eb;
+  --aksen-garis:#a9dcd3;
+  --sukses:     #116d3b;
+  --sukses-bg:  #d9f3e1;
+  --bahaya:     #a8341f;
+  --bahaya-bg:  #fbe2dc;
+  --peringatan: #8b6410;
+  --peringatan-bg:#faeecb;
+}
+
+/* ------- Tema: Indigo ------- */
+html[data-tema="indigo"] {
+  --latar:      #f4f4fb;
+  --kartu:      #ffffff;
+  --kartu-2:    #f0effb;
+  --teks:       #161636;
+  --teks-2:     #4b4b6e;
+  --teks-3:     #7d7d9c;
+  --garis:      #dad9ee;
+  --garis-2:    #e7e6f6;
+  --aksen:      #4735b8;
+  --aksen-2:    #372790;
+  --aksen-bg:   #e6e4fa;
+  --aksen-garis:#c8c2f0;
+  --sukses:     #156738;
+  --sukses-bg:  #d7f0e0;
+  --bahaya:     #a52121;
+  --bahaya-bg:  #fadbdb;
+  --peringatan: #8a5c0e;
+  --peringatan-bg:#faecc7;
+}
+
+/* ------- Tema: Slate ------- */
+html[data-tema="slate"] {
+  --latar:      #f6f7f9;
+  --kartu:      #ffffff;
+  --kartu-2:    #eef0f3;
+  --teks:       #1c232d;
+  --teks-2:     #4e5865;
+  --teks-3:     #7c8794;
+  --garis:      #dcdfe5;
+  --garis-2:    #e9ecf0;
+  --aksen:      #334e68;
+  --aksen-2:    #243b52;
+  --aksen-bg:   #e5ecf2;
+  --aksen-garis:#bdd0de;
+  --sukses:     #236148;
+  --sukses-bg:  #dcefe4;
+  --bahaya:     #a12c22;
+  --bahaya-bg:  #f9dbd7;
+  --peringatan: #88600f;
+  --peringatan-bg:#f8ecc4;
+}
+
+/* ------- Mode gelap: berlaku di atas tema warna apa pun ------- */
+html[data-tema][data-gelap="1"] {
+  --latar:      #0b1220;
+  --kartu:      #111c2e;
+  --kartu-2:    #16233a;
+  --teks:       #e3ebf4;
+  --teks-2:     #a3b3c8;
+  --teks-3:     #7e8ea4;
+  --garis:      #2a3b52;
+  --garis-2:    #1f2e42;
+  --aksen:      #7cb3ff;
+  --aksen-2:    #a3c9ff;
+  --aksen-bg:   #15263f;
+  --aksen-garis:#2f4a6a;
+  --sukses:     #63dc91;
+  --sukses-bg:  #0a3620;
+  --bahaya:     #ff9394;
+  --bahaya-bg:  #3d1111;
+  --peringatan: #f6c266;
+  --peringatan-bg:#3a2a06;
+  --bayang-1: 0 1px 2px rgba(0,0,0,.4);
+  --bayang-2: 0 4px 16px rgba(0,0,0,.4);
+  --bayang-3: 0 12px 32px rgba(0,0,0,.5);
+}
