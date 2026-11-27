@@ -1,10 +1,6 @@
 /**
- * Titik masuk aplikasi.
- * Alur:
- *   1. Muat info publik (nama sekolah, logo, tema bawaan).
- *   2. Siapkan tema.
- *   3. Cek sesi bila ada token tersimpan.
- *   4. Daftarkan rute dan mulai router.
+ * Titik masuk aplikasi. Rute data master (Tahap 2A) ditambahkan di sini.
+ * Peran rute hanya kosmetik; server tetap memutuskan.
  */
 import { infoPublik } from './api.js';
 import { cekSesi, profil, ambilToken } from './auth.js';
@@ -14,54 +10,46 @@ import * as halamanLogin from './pages/login.js';
 import * as halamanGanti from './pages/ganti-password.js';
 import * as halamanBeranda from './pages/beranda.js';
 import * as halamanPengaturan from './pages/pengaturan.js';
+import * as dasborAdmin from './pages/dasbor-admin.js';
+import * as tahunAjaran from './pages/tahun-ajaran.js';
+import * as pengguna from './pages/pengguna.js';
+import * as kelas from './pages/kelas.js';
+import * as mapel from './pages/mapel.js';
+import * as penugasan from './pages/penugasan.js';
 
-// Penanda wajib ganti password di memori; tidak disimpan agar tidak dipalsukan.
-let wajibGantiSaatIni = false;
+let wajibGantiSaatIni=false;
+export function setWajibGanti(v){wajibGantiSaatIni=Boolean(v);}
+export function ambilWajibGanti(){return wajibGantiSaatIni;}
 
-export function setWajibGanti(v) { wajibGantiSaatIni = Boolean(v); }
-export function ambilWajibGanti() { return wajibGantiSaatIni; }
+async function jalankan(){
+  const publik=await infoPublik();
+  const temaBawaan=publik&&publik.tema_bawaan?publik.tema_bawaan:'light-blue';
+  mulaiTema(temaBawaan,false);
 
-async function jalankan() {
-  // 1. Info publik (tidak wajib; bila gagal, aplikasi tetap jalan dengan bawaan).
-  const publik = await infoPublik();
+  let sudahLogin=false;
+  if(ambilToken()){const p=await cekSesi();sudahLogin=Boolean(p);}
 
-  // 2. Tema awal.
-  const temaBawaan = publik && publik.tema_bawaan ? publik.tema_bawaan : 'light-blue';
-  mulaiTema(temaBawaan, false);
-
-  // 3. Cek sesi bila ada token.
-  let sudahLogin = false;
-  if (ambilToken()) {
-    const p = await cekSesi();
-    sudahLogin = Boolean(p);
-  }
-
-  // 4. Daftar rute.
   daftarRute({
-    '#/':                { render: halamanBeranda.render,      publik: false },
-    '#/login':           { render: halamanLogin.render,        publik: true  },
-    '#/ganti-password':  { render: halamanGanti.render,        publik: false },
-    '#/pengaturan':      { render: halamanPengaturan.render,   publik: false, peran: ['admin'] }
+    '#/':{render:halamanBeranda.render,publik:false},
+    '#/login':{render:halamanLogin.render,publik:true},
+    '#/ganti-password':{render:halamanGanti.render,publik:false},
+    '#/pengaturan':{render:halamanPengaturan.render,publik:false,peran:['admin']},
+    // Tahap 2A
+    '#/admin':{render:dasborAdmin.render,publik:false,peran:['standar_penilaian']},
+    '#/admin/tahun-ajaran':{render:tahunAjaran.render,publik:false,peran:['standar_penilaian']},
+    '#/admin/pengguna':{render:pengguna.render,publik:false,peran:['standar_penilaian']},
+    '#/admin/kelas':{render:kelas.render,publik:false,peran:['standar_penilaian']},
+    '#/admin/mapel':{render:mapel.render,publik:false,peran:['standar_penilaian']},
+    '#/admin/penugasan':{render:penugasan.render,publik:false,peran:['standar_penilaian']}
   });
 
-  setPenjaga({
-    sudahLogin: () => sudahLogin,
-    wajibGanti: () => wajibGantiSaatIni,
-    profil: () => profil()
-  });
+  setPenjaga({sudahLogin:()=>sudahLogin,wajibGanti:()=>wajibGantiSaatIni,profil:()=>profil()});
+  window.__enilai={setLogin:v=>{sudahLogin=Boolean(v);},setWajibGanti:()=>{},infoPublik:publik||{}};
+  window.__enilai.setWajibGanti=setWajibGanti;
 
-  window.__enilai = {
-    setLogin: (v) => { sudahLogin = Boolean(v); },
-    setWajibGanti: setWajibGanti,
-    infoPublik: publik || {}
-  };
-
-  // 5. Mulai router.
-  if (!location.hash) menuju(sudahLogin ? '#/' : '#/login');
+  if(!location.hash)menuju(sudahLogin?'#/':'#/login');
   mulaiRouter();
 }
-
-jalankan().catch((e) => {
-  document.getElementById('app').innerHTML =
-    `<div class="memuat-halaman"><h2>Gagal memuat aplikasi</h2><p>${e.message}</p></div>`;
+jalankan().catch(e=>{
+  document.getElementById('app').innerHTML=`<div class="memuat-halaman"><h2>Gagal memuat aplikasi</h2><p>${e.message}</p></div>`;
 });

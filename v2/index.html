@@ -3,22 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>E-Nilai | Fondasi</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<title>E-Nilai</title>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/components.css">
 <script src="config.js"></script>
+<!-- Pustaka Excel baca/tulis, versi dipatok 0.18.5 -->
+<script src="https://cdn.sheetjs.com/xlsx-0.18.5/package/dist/xlsx.full.min.js" defer></script>
 </head>
 <body>
-<!-- Wadah seluruh aplikasi. Isinya digambar oleh main.js sesuai keadaan sesi. -->
 <div id="app" aria-live="polite">
-  <div class="memuat-halaman">
-    <div class="spinner" aria-hidden="true"></div>
-    <p>Memuat E-Nilai...</p>
-  </div>
+  <div class="memuat-halaman"><div class="spinner" aria-hidden="true"></div><p>Memuat E-Nilai...</p></div>
 </div>
-
-<!-- Skrip termodul. Tanpa langkah build. -->
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
