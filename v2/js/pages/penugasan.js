@@ -123,4 +123,143 @@ async function muat() {
         <p class="petunjuk">Pintasan:
           <button class="tombol tombol-halus" data-pilih-tingkat="7" type="button">Semua tingkat 7</button>
           <button class="tombol tombol-halus" data-pilih-tingkat="8" type="button">Semua tingkat 8</button>
-          <button class="tombol tombol-halus" data-pilih-tingkat="9" type="button">Semua tingkat
+          <button class="tombol tombol-halus" data-pilih-tingkat="9" type="button">Semua tingkat 9</button>
+        </p>
+      </div>
+      <div class="bilah-alat" style="margin-top:10px;margin-bottom:0">
+        <button class="tombol tombol-utama" id="tombol-simpan-tugas" type="button">
+          ${ikon('check', 15)} Simpan Penugasan
+        </button>
+        <button class="tombol tombol-halus" id="tombol-bersih-centang" type="button">Kosongkan pilihan</button>
+      </div>
+    </div>`;
+
+  gambarShell(konten, { judul: 'Penugasan Guru', aktif: '#/admin/penugasan' });
+
+  const formWadah = document.getElementById('form-wadah');
+  if (formWadah) formWadah.innerHTML = panel;
+
+  document.getElementById('pilih-ta').addEventListener('change', (e) => { idTaTerpilih = e.target.value; muat(); });
+  document.getElementById('tombol-template').addEventListener('click', unduhTemplatePenugasan);
+  document.getElementById('tombol-impor').addEventListener('click', formImpor);
+
+  // Pintasan pilih kelas per tingkat.
+  document.querySelectorAll('[data-pilih-tingkat]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const tingkat = b.dataset.pilihTingkat;
+      const kotak = document.querySelectorAll(`#daftar-kelas input[data-tingkat="${tingkat}"]`);
+      const semuaTercentang = Array.from(kotak).every((c) => c.checked);
+      kotak.forEach((c) => { c.checked = !semuaTercentang; });
+    });
+  });
+
+  document.getElementById('tombol-bersih-centang').addEventListener('click', () => {
+    document.querySelectorAll('#daftar-kelas input').forEach((c) => { c.checked = false; });
+  });
+
+  // Prefill penugasan yang sudah ada saat guru/varian berganti.
+  const prefill = () => {
+    const guruId = document.getElementById('pilih-guru').value;
+    const varianId = document.getElementById('pilih-varian').value;
+    document.querySelectorAll('#daftar-kelas input').forEach((c) => {
+      c.checked = penugasan.some((p) => String(p.id_pengguna) === guruId && String(p.id_varian) === varianId && String(p.id_kelas) === c.value);
+    });
+  };
+  document.getElementById('pilih-guru').addEventListener('change', prefill);
+  document.getElementById('pilih-varian').addEventListener('change', prefill);
+  prefill();
+
+  document.getElementById('tombol-simpan-tugas').addEventListener('click', async () => {
+    const guruId = document.getElementById('pilih-guru').value;
+    const varianId = document.getElementById('pilih-varian').value;
+    const dipilih = Array.from(document.querySelectorAll('#daftar-kelas input:checked')).map((c) => c.value);
+    try {
+      const r = await panggil('simpanPenugasan', {
+        id_ta: idTaTerpilih, id_pengguna: guruId, id_varian: varianId, id_kelas: dipilih
+      });
+      toast(`Penugasan disimpan (${r.jumlah} kelas).`, 'sukses');
+      segarkan(); await muat();
+    } catch (err) { toast(err.message, 'gagal'); }
+  });
+}
+
+function formImpor() {
+  const wadah = document.getElementById('form-wadah');
+  wadah.innerHTML = `
+    <div class="kartu" style="border-color:var(--aksen-garis)">
+      <h3 style="margin:0 0 8px;font-size:1rem">Impor Penugasan dari Excel</h3>
+      <p style="margin:0 0 10px;font-size:.86rem;color:var(--teks-2)">
+        Kolom: <strong>username (atau NIP), mapel, kelas</strong>.
+        Kolom mapel diisi nama varian, misal "Matematika" atau "Seni Budaya".
+        Kolom kelas berupa daftar dipisah koma, misal "7A, 7B, 7C".
+        Semua baris divalidasi dulu; bila ada satu saja bermasalah, tidak ada yang disimpan.
+      </p>
+      <div class="bidang">
+        <input type="file" id="file-impor-tugas" accept=".xlsx,.xls,.csv">
+      </div>
+      <div id="pratinjau-tugas"></div>
+    </div>`;
+
+  document.getElementById('file-impor-tugas').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    let baris;
+    try { baris = await bacaBerkasExcel(file); }
+    catch (err) { toast(err.message, 'gagal'); return; }
+    if (!baris.length) { toast('Berkas kosong.', 'gagal'); return; }
+    pratinjauImporTugas(baris);
+  });
+}
+
+function pratinjauImporTugas(baris) {
+  const wadah = document.getElementById('pratinjau-tugas');
+  const dipetakan = baris.map((b) => ({
+    username: b.username || b.Username || b.nip || b.NIP || '',
+    mapel: b.mapel || b.Mapel || b.varian || b.Varian || '',
+    kelas: b.kelas || b.Kelas || ''
+  }));
+
+  const tr = dipetakan.map((b) => {
+    const masalah = [];
+    if (!String(b.username).trim()) masalah.push('username kosong');
+    if (!String(b.mapel).trim()) masalah.push('mapel kosong');
+    if (!String(b.kelas).trim()) masalah.push('kelas kosong');
+    return `
+      <tr class="${masalah.length ? 'baris-galat' : ''}">
+        <td>${escape(b.username)}</td>
+        <td>${escape(b.mapel)}</td>
+        <td>${escape(b.kelas)}</td>
+        <td>${masalah.length ? `<span class="pesan-galat-baris">${masalah.join(', ')}</span>` : '<span class="lencana aktif">siap</span>'}</td>
+      </tr>`;
+  }).join('');
+
+  wadah.innerHTML = `
+    <div class="gulir-tabel" style="margin:10px 0"><table class="tabel-data">
+      <thead><tr><th>Username/NIP</th><th>Mapel/Varian</th><th>Kelas</th><th>Status</th></tr></thead>
+      <tbody>${tr}</tbody>
+    </table></div>
+    <button class="tombol tombol-utama" id="kirim-impor-tugas" type="button">Impor ${dipetakan.length} baris</button>
+    <button class="tombol" id="batal-impor-tugas" type="button">Batal</button>`;
+
+  document.getElementById('batal-impor-tugas').addEventListener('click', () => { wadah.innerHTML = ''; });
+  document.getElementById('kirim-impor-tugas').addEventListener('click', async () => {
+    const tombol = document.getElementById('kirim-impor-tugas');
+    tombol.disabled = true; tombol.textContent = 'Mengimpor...';
+    try {
+      const r = await panggil('imporPenugasan', { id_ta: idTaTerpilih, baris: dipetakan });
+      if (r.galat_baris && r.galat_baris.length) {
+        toast(`${r.galat_baris.length} baris ditolak server.`, 'gagal');
+        const daftar = r.galat_baris.map((g) => `<li>Baris ${g.baris}: ${escape(g.pesan)}</li>`).join('');
+        wadah.insertAdjacentHTML('afterbegin', `<div class="pesan-galat"><strong>Baris bermasalah:</strong><ul style="margin:6px 0 0;padding-left:20px">${daftar}</ul></div>`);
+        tombol.disabled = false; tombol.textContent = `Impor ${dipetakan.length} baris`;
+      } else {
+        toast(`${r.berhasil} penugasan diimpor.`, 'sukses');
+        document.getElementById('form-wadah').innerHTML = '';
+        segarkan(); await muat();
+      }
+    } catch (err) {
+      toast(err.message, 'gagal');
+      tombol.disabled = false; tombol.textContent = `Impor ${dipetakan.length} baris`;
+    }
+  });
+}
