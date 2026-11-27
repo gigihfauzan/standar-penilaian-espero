@@ -1,0 +1,29 @@
+/* Token warna per tema. Semua pasangan teks/latar dipilih memenuhi kontras WCAG AA. */
+:root, [data-tema="light-blue"] {
+  color-scheme: light;
+  --bg:#f3f6fa; --permukaan:#ffffff; --teks:#1b2733; --teks-redup:#4f5d6b;
+  --garis:#d3dce6; --garis-medan:#77838f;
+  --primer:#0b63ad; --primer-hover:#094f8a; --primer-teks:#ffffff; --primer-lembut:#e4eefa;
+  --bahaya:#b3261e; --bahaya-lembut:#fdecea; --sukses:#11693a; --sukses-lembut:#e3f4ea;
+  --fokus:#0b63ad; --bayangan:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06);
+}
+[data-tema="teal"] {
+  color-scheme: light;
+  --bg:#f2f8f7; --primer:#0f766e; --primer-hover:#0b5d57; --primer-lembut:#def2f0; --fokus:#0f766e;
+}
+[data-tema="indigo"] {
+  color-scheme: light;
+  --bg:#f5f5fc; --primer:#4338ca; --primer-hover:#3730a3; --primer-lembut:#eae8fb; --fokus:#4338ca;
+}
+[data-tema="slate"] {
+  color-scheme: light;
+  --bg:#f3f5f8; --primer:#334155; --primer-hover:#1e293b; --primer-lembut:#e6eaf0; --fokus:#334155;
+}
+[data-tema="gelap"] {
+  color-scheme: dark;
+  --bg:#0e1620; --permukaan:#17212c; --teks:#e7eef5; --teks-redup:#a8b6c4;
+  --garis:#2c3b4b; --garis-medan:#7f90a2;
+  --primer:#7cbdf5; --primer-hover:#9acbf8; --primer-teks:#08213a; --primer-lembut:#1c3349;
+  --bahaya:#ff9188; --bahaya-lembut:#3a1d1b; --sukses:#78d9a3; --sukses-lembut:#163326;
+  --fokus:#7cbdf5; --bayangan:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.35);
+}
