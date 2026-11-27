@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uji Kelayakan Arsitektur E-Nilai</title>
+<style>
+  /* ---------- Variabel warna: terang dan gelap otomatis ---------- */
+  :root{
+    --latar:#f6f9fc; --kartu:#ffffff; --teks:#0f172a; --teks2:#4a5a70;
+    --garis:#d5dde8; --biru:#1d4ed8; --biru-muda:#eef5ff; --biru-garis:#c5dbfa;
+    --hijau:#15803d; --hijau-bg:#dcfce7;
+    --merah:#b91c1c; --merah-bg:#fee2e2;
+    --kuning:#92400e; --kuning-bg:#fef3c7;
+    --r:12px;
+    --bayang:0 1px 2px rgba(15,23,42,.05), 0 10px 30px rgba(15,23,42,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --latar:#0b1220; --kartu:#111c2e; --teks:#e3e9f2; --teks2:#9fafc4;
+      --garis:#2b3b51; --biru:#84b4ff; --biru-muda:#16233a; --biru-garis:#254161;
+      --hijau:#5ee08a; --hijau-bg:#052e16;
+      --merah:#ff9494; --merah-bg:#3d0c0c;
+      --kuning:#fbbf24; --kuning-bg:#3a2a06;
+      --bayang:0 1px 2px rgba(0,0,0,.45), 0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--latar); color:var(--teks); line-height:1.55;
+    -webkit-text-size-adjust:100%;
+  }
+  .wadah{max-width:1000px;margin:0 auto;padding:24px 16px 80px}
+
+  /* ---------- Kepala halaman ---------- */
+  header.kepala{
+    background:linear-gradient(135deg,var(--biru-muda),var(--kartu));
+    border:1px solid var(--biru-garis); border-radius:var(--r);
+    padding:20px 22px; box-shadow:var(--bayang); margin-bottom:18px;
+  }
+  header.kepala h1{margin:0 0 4px;font-size:1.32rem;letter-spacing:-.01em}
+  header.kepala p{margin:0;color:var(--teks2);font-size:.93rem}
+
+  /* ---------- Kartu bagian ---------- */
+  section.kartu{
+    background:var(--kartu); border:1px solid var(--garis); border-radius:var(--r);
+    padding:18px 20px; box-shadow:var(--bayang); margin-bottom:18px;
+  }
+  section.kartu h2{
+    margin:0 0 12px; font-size:.84rem; text-transform:uppercase;
+    letter-spacing:.07em; color:var(--teks2); font-weight:700;
+  }
+
+  /* ---------- Formulir ---------- */
+  label{display:block;font-size:.86rem;font-weight:600;margin-bottom:6px}
+  .baris{display:flex;gap:10px;flex-wrap:wrap}
+  .baris > .kolom{flex:1 1 260px;min-width:0}
+  input[type="url"]{
+    width:100%; padding:10px 12px; font-size:.94rem;
+    border:1px solid var(--garis); border-radius:9px;
+    background:var(--latar); color:var(--teks); font-family:inherit;
+  }
+  input[type="url"]:focus-visible{outline:3px solid var(--biru);outline-offset:1px;border-color:var(--biru)}
+  .petunjuk{font-size:.82rem;color:var(--teks2);margin:8px 0 0}
+  .petunjuk code{background:var(--biru-muda);padding:1px 5px;border-radius:4px;font-size:.8rem}
+
+  /* ---------- Tombol ---------- */
+  button{
+    font-family:inherit; font-size:.92rem; font-weight:600;
+    padding:10px 16px; border-radius:9px; cursor:pointer;
+    border:1px solid var(--garis); background:var(--kartu); color:var(--teks);
+    transition:background .15s ease, border-color .15s ease, transform .06s ease;
+  }
+  button:hover:not(:disabled){border-color:var(--biru);background:var(--biru-muda)}
+  button:active:not(:disabled){transform:translateY(1px)}
+  button:focus-visible{outline:3px solid var(--biru);outline-offset:2px}
+  button:disabled{opacity:.55;cursor:progress}
+  button.utama{background:var(--biru);border-color:var(--biru);color:#fff}
+  button.utama:hover:not(:disabled){background:#1a41b8;border-color:#1a41b8}
+  button.halus{font-weight:500;font-size:.85rem;padding:8px 12px}
+
+  /* ---------- Grid tombol aksi ---------- */
+  .grid-tombol{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px}
+  .kartu-aksi{
+    border:1px solid var(--garis); border-radius:10px; padding:12px 14px;
+    display:flex; flex-direction:column; gap:6px; background:var(--latar);
+  }
+  .kartu-aksi .nama{font-weight:700;font-size:.94rem}
+  .kartu-aksi .ket{font-size:.8rem;color:var(--teks2);flex:1}
+  .kartu-aksi button{width:100%;margin-top:2px}
+
+  /* ---------- Pil ringkasan ---------- */
+  .ringkas{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .pil{
+    border:1px solid var(--garis); border-radius:999px;
+    padding:5px 13px; font-size:.82rem; font-weight:600; background:var(--latar);
+  }
+  .pil.ok{background:var(--hijau-bg);border-color:var(--hijau);color:var(--hijau)}
+  .pil.gagal{background:var(--merah-bg);border-color:var(--merah);color:var(--merah)}
+  .pil.tunggu{background:var(--kuning-bg);border-color:var(--kuning);color:var(--kuning)}
+
+  /* ---------- Log rincian ---------- */
+  .log{display:flex;flex-direction:column;gap:10px}
+  .entri{border:1px solid var(--garis);border-radius:10px;overflow:hidden;background:var(--latar)}
+  .entri .kepala-entri{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:10px 14px;border-bottom:1px solid var(--garis);
+  }
+  .entri .judul{font-weight:700;font-size:.92rem;flex:1;min-width:130px}
+  .lencana{font-size:.74rem;font-weight:700;padding:3px 9px;border-radius:999px;letter-spacing:.02em;white-space:nowrap}
+  .lencana.ok{background:var(--hijau-bg);color:var(--hijau)}
+  .lencana.gagal{background:var(--merah-bg);color:var(--merah)}
+  .lencana.tunggu{background:var(--kuning-bg);color:var(--kuning)}
+  .waktu{font-size:.78rem;color:var(--teks2);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .entri .isi{padding:11px 14px}
+  .entri pre{
+    margin:0;font-size:.78rem;line-height:1.5;white-space:pre-wrap;word-break:break-word;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  .pesan-galat{font-size:.87rem;color:var(--merah);font-weight:600;margin:0 0 8px}
+  .saran{font-size:.83rem;color:var(--teks2);margin:8px 0 0}
+  .saran strong{color:var(--teks)}
+
+  /* ---------- Tabel ---------- */
+  .gulir-x{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:.84rem}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--garis);vertical-align:top}
+  th{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--teks2)}
+  td.numerik{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .kosong{color:var(--teks2);font-size:.85rem;font-style:italic}
+  .status-ok{color:var(--hijau);font-weight:700}
+  .status-gagal{color:var(--merah);font-weight:700}
+
+  @media (max-width:520px){
+    .wadah{padding:16px 12px 64px}
+    header.kepala{padding:16px}
+    section.kartu{padding:15px}
+  }
+</style>
+</head>
+<body>
+<div class="wadah">
+
+  <header class="kepala">
+    <h1>Uji Kelayakan Arsitektur E-Nilai</h1>
+    <p>Halaman statis ini memanggil web app Apps Script. Lima tombol di bawah menguji Sheets, Drive, dan LockService sebelum aplikasi dibangun.</p>
+  </header>
+
+  <!-- ================= 1. ALAMAT WEB APP ================= -->
+  <section class="kartu">
+    <h2>1. Alamat web app</h2>
+    <div class="baris">
+      <div class="kolom">
+        <label for="url">URL deployment yang berakhiran /exec</label>
+        <input id="url" type="url" spellcheck="false" autocomplete="off"
+               placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+      </div>
+      <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap">
+        <button id="tombol-simpan" class="utama" type="button">Simpan URL</button>
+        <button id="tombol-lupakan" class="halus" type="button">Lupakan</button>
+      </div>
+    </div>
+    <p class="petunjuk">
+      Tempel URL hasil deploy, bukan yang berakhiran <code>/dev</code>.
+      URL hanya disimpan di browser ini. Untuk memeriksa akses terbuka, buka URL yang sama langsung di tab baru:
+      <a id="tautan-get" href="#" target="_blank" rel="noopener noreferrer">buka doGet</a>.
+      Bila JSON muncul, akses baca berhasil. Bila muncul halaman login Google, akses masih tertutup.
+    </p>
+  </section>
+
+  <!-- ================= 2. TOMBOL UJI ================= -->
+  <section class="kartu">
+    <h2>2. Jalankan pengujian</h2>
+    <div class="ringkas">
+      <span class="pil" id="pil-status">Belum dijalankan</span>
+      <span class="pil" id="pil-jumlah">0 dari 5 uji</span>
+      <span class="pil" id="pil-gagal">0 gagal</span>
+    </div>
+    <div class="grid-tombol" id="grid-aksi"></div>
+    <div class="baris" style="margin-top:14px">
+      <button id="tombol-semua" class="utama" type="button">Jalankan semua uji berurutan</button>
+      <button id="tombol-bersihkan" class="halus" type="button">Bersihkan hasil</button>
+      <button id="tombol-salin" class="halus" type="button">Salin ringkasan</button>
+    </div>
+  </section>
+
+  <!-- ================= 3. RINGKASAN ================= -->
+  <section class="kartu">
+    <h2>3. Ringkasan hasil</h2>
+    <div class="gulir-x">
+      <table>
+        <thead>
+          <tr>
+            <th>Aksi</th>
+            <th>Status</th>
+            <th>Waktu server</th>
+            <th>Waktu total</th>
+            <th>Catatan</th>
+          </tr>
+        </thead>
+        <tbody id="badan-ringkasan">
+          <tr><td colspan="5" class="kosong">Belum ada hasil. Jalankan uji terlebih dahulu.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= 4. RINCIAN ================= -->
+  <section class="kartu">
+    <h2>4. Rincian pemeriksaan</h2>
+    <div class="log" id="log">
+      <p class="kosong">Rincian tiap pengujian akan muncul di sini.</p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ==========================================================================
+   BAGIAN A. KONFIGURASI
+   ========================================================================== */
+
+/* Isi langsung di sini bila ingin nilai bawaan.
+   URL yang disimpan lewat tombol akan menimpa nilai ini. */
+var URL_BAWAAN = '';
+
+/* Kunci penyimpanan di localStorage browser. */
+var KUNCI_SIMPAN = 'enilai_url_uji_kelayakan';
+
+/* Batas waktu satu permintaan, milidetik. Apps Script bisa lambat pada
+   permintaan pertama setelah lama tidak dipakai ("cold start"). */
+var BATAS_WAKTU_MS = 45000;
+
+/* Daftar uji: satu entri = satu tombol = satu aksi di Code.gs.
+   Urutannya dipakai untuk tombol "Jalankan semua" dan tabel ringkasan. */
+var DAFTAR_UJI = [
+  {
+    aksi: 'ping',
+    nama: 'Ping',
+    ket: 'Memastikan web app merespons dan membaca zona waktu server.'
+  },
+  {
+    aksi: 'tulisBaca',
+    nama: 'Tulis & baca Sheet',
+    ket: 'Menulis satu baris ke spreadsheet utama, lalu membacanya kembali.'
+  },
+  {
+    aksi: 'bukaSheetKedua',
+    nama: 'Spreadsheet kedua',
+    ket: 'Membuka spreadsheet lain lewat openById dan membaca sel A1.'
+  },
+  {
+    aksi: 'buatFileDrive',
+    nama: 'Buat file di Drive',
+    ket: 'Membuat satu file teks kecil di folder Drive uji.'
+  },
+  {
+    aksi: 'ujiLock',
+    nama: 'LockService',
+    ket: 'Mengambil script lock, menulis baris, lalu melepasnya.'
+  }
+];
+
+/* ==========================================================================
+   BAGIAN B. KEADAAN APLIKASI
+   ========================================================================== */
+
+/* Hasil terakhir per aksi, dipakai untuk ringkasan dan tombol salin. */
+var hasilUji = {};
+
+/* Penanda agar tombol tidak diklik ganda saat proses berjalan. */
+var sedangBerjalan = false;
+
+/* ==========================================================================
+   BAGIAN C. UTILITAS
+   ========================================================================== */
+
+function el(id) {
+  return document.getElementById(id);
+}
+
+/* Mengubah teks menjadi aman saat dimasukkan ke HTML. */
+function esc(nilai) {
+  return String(nilai === null || nilai === undefined ? '' : nilai)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/* Mengambil URL dari input, lalu dari localStorage, lalu dari nilai bawaan. */
+function ambilUrl() {
+  var dariInput = (el('url').value || '').trim();
+  if (dariInput) return dariInput;
+  try {
+    var tersimpan = localStorage.getItem(KUNCI_SIMPAN);
+    if (tersimpan) return tersimpan.trim();
+  } catch (e) {
+    /* localStorage bisa diblokir mode privat. Abaikan. */
+  }
+  return URL_BAWAAN;
+}
+
+/* Menampilkan angka milidetik dengan satuan yang enak dibaca. */
+function ms(nilai) {
+  if (nilai === null || nilai === undefined || isNaN(nilai)) return '-';
+  if (nilai < 1000) return Math.round(nilai) + ' ms';
+  return (nilai / 1000).toFixed(2) + ' dtk';
+}
+
+/* Mencari nama yang enak dibaca untuk sebuah aksi. */
+function namaAksi(kode) {
+  for (var i = 0; i < DAFTAR_UJI.length; i++) {
+    if (DAFTAR_UJI[i].aksi === kode) return DAFTAR_UJI[i].nama;
+  }
+  return kode;
+}
+
+/* ==========================================================================
+   BAGIAN D. KONTAK DENGAN WEB APP
+   ========================================================================== */
+
+/**
+ * Mengirim satu aksi ke web app memakai POST text/plain.
+ * Mengembalikan objek hasil yang seragam:
+ *   { ok, data, error, durasiKlienMs, teksMentah, jenisBalasan }
+ * Tidak pernah melempar galat ke luar; kegagalan dikembalikan sebagai nilai.
+ */
+async function panggilWebApp(aksi) {
+  var url = ambilUrl();
+
+  if (!url) {
+    return gagalKlien('URL web app belum diisi. Tempel URL deployment yang berakhiran /exec pada kotak di atas, lalu tekan Simpan URL.', 0);
+  }
+  if (url.indexOf('/exec') === -1) {
+    return gagalKlien('URL harus berakhiran /exec. URL /dev hanya untuk pengujian dari editor dan tidak bisa dipanggil dari domain lain.', 0);
+  }
+  if (url.indexOf('script.google.com') === -1) {
+    return gagalKlien('URL tidak terlihat seperti URL Apps Script. Periksa kembali hasil salin dari menu Deploy.', 0);
+  }
+
+  var pengendali = new AbortController();
+  var pewaktu = setTimeout(function () { pengendali.abort(); }, BATAS_WAKTU_MS);
+  var mulai = performance.now();
+  var respons;
+
+  try {
+    respons = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ aksi: aksi, token: '', data: {} }),
+      redirect: 'follow',
+      signal: pengendali.signal
+    });
+  } catch (galat) {
+    clearTimeout(pewaktu);
+    var durasiGagal = Math.round(performance.now() - mulai);
+    if (galat && galat.name === 'AbortError') {
+      return gagalKlien('Tidak ada balasan dalam ' + Math.round(BATAS_WAKTU_MS / 1000) + ' detik. Server kemungkinan sedang sibuk atau permintaan diblokir.', durasiGagal);
+    }
+    return gagalKlien('Permintaan gagal di tingkat jaringan. Penyebab tersering: akses web app belum "siapa saja", URL salah, atau ekstensi pemblokir menghentikan permintaan. Pesan asli: ' + (galat && galat.message ? galat.message : String(galat)), durasiGagal);
+  }
+
+  clearTimeout(pewaktu);
+  var durasiKlien = Math.round(performance.now() - mulai);
+  var teks = '';
+
+  try {
+    teks = await respons.text();
+  } catch (galatBaca) {
+    return gagalKlien('Balasan diterima tetapi isinya tidak dapat dibaca. Pesan asli: ' + galatBaca.message, durasiKlien);
+  }
+
+  /* Balasan HTML hampir selalu berarti halaman login atau halaman galat Google. */
+  var terlihatHtml = teks.trim().charAt(0) === '<';
+  if (terlihatHtml) {
+    return {
+      ok: false,
+      data: null,
+      error: {
+        kode: 'BALASAN_HTML',
+        pesan: 'Server membalas halaman HTML, bukan JSON. Ini tanda khas akses web app masih tertutup sehingga Google menampilkan halaman login atau halaman izin.'
+      },
+      durasiKlienMs: durasiKlien,
+      teksMentah: teks.slice(0, 600),
+      jenisBalasan: 'html'
+    };
+  }
+
+  var json = null;
+  try {
+    json = JSON.parse(teks);
+  } catch (galatJson) {
+    return {
+      ok: false,
+      data: null,
+      error: {
+        kode: 'BALASAN_BUKAN_JSON',
+        pesan: 'Balasan server tidak dapat dibaca sebagai JSON. Cuplikan balasan ada di bawah.'
+      },
+      durasiKlienMs: durasiKlien,
+      teksMentah: teks.slice(0, 600),
+      jenisBalasan: 'teks'
+    };
+  }
+
+  /* Bentuk balasan yang diharapkan: { ok, data, error } */
+  if (typeof json.ok === 'undefined') {
+    return {
+      ok: false,
+      data: json,
+      error: {
+        kode: 'BENTUK_BALASAN_ASING',
+        pesan: 'Balasan berisi JSON tetapi tidak memakai bentuk { ok, data, error }. Pastikan URL menunjuk ke deployment proyek yang benar.'
+      },
+      durasiKlienMs: durasiKlien,
+      teksMentah: teks.slice(0, 600),
+      jenisBalasan: 'json'
+    };
+  }
+
+  if (!respons.ok && json.ok !== true) {
+    /* Kode HTTP bukan 200 tetapi isi JSON sah: tetap pakai isi JSON. */
+  }
+
+  return {
+    ok: json.ok === true,
+    data: json.data || null,
+    error: json.error || null,
+    durasiKlienMs: durasiKlien,
+    teksMentah: '',
+    jenisBalasan: 'json'
+  };
+}
+
+/* Membuat objek kegagalan sisi klien agar bentuknya seragam. */
+function gagalKlien(pesan, durasi) {
+  return {
+    ok: false,
+    data: null,
+    error: { kode: 'GAGAL_KLIEN', pesan: pesan },
+    durasiKlienMs: durasi || 0,
+    teksMentah: '',
+    jenisBalasan: 'tidak-ada'
+  };
+}
+
+/* ==========================================================================
+   BAGIAN E. MEMBANGUN TAMPILAN
+   ========================================================================== */
+
+/* Membuat tombol uji satu kali saat halaman dimuat. */
+function bangunTombol() {
+  var grid = el('grid-aksi');
+  grid.innerHTML = '';
+
+  DAFTAR_UJI.forEach(function (uji) {
+    var kotak = document.createElement('div');
+    kotak.className = 'kartu-aksi';
+
+    var nama = document.createElement('div');
+    nama.className = 'nama';
+    nama.textContent = uji.nama;
+
+    var ket = document.createElement('div');
+    ket.className = 'ket';
+    ket.textContent = uji.ket;
+
+    var tombol = document.createElement('button');
+    tombol.type = 'button';
+    tombol.textContent = 'Uji ' + uji.nama;
+    tombol.setAttribute('data-aksi', uji.aksi);
+    tombol.addEventListener('click', function () { jalankanSatu(uji.aksi); });
+
+    kotak.appendChild(nama);
+    kotak.appendChild(ket);
+    kotak.appendChild(tombol);
+    grid.appendChild(kotak);
+  });
+}
+
+/* Mengunci atau membuka seluruh tombol selama proses berjalan. */
+function kunciTombol(kunci) {
+  sedangBerjalan = kunci;
+  var semua = document.querySelectorAll('#grid-aksi button, #tombol-semua, #tombol-bersihkan, #tombol-salin');
+  for (var i = 0; i < semua.length; i++) {
+    semua[i].disabled = kunci;
+  }
+}
+
+/* Menjalankan satu aksi lalu menggambar hasilnya. */
+async function jalankanSatu(aksi) {
+  if (sedangBerjalan) return;
+  kunciTombol(true);
+  perbaruiPil();
+
+  /* Tampilkan penanda "sedang berjalan" di log. */
+  tampilkanSedangJalan(aksi);
+
+  var hasil;
+  try {
+    hasil = await panggilWebApp(aksi);
+  } catch (galatTakTerduga) {
+    hasil = gagalKlien('Galat tak terduga di browser: ' + galatTakTerduga.message, 0);
+  }
+
+  hasilUji[aksi] = hasil;
+  gambarEntri(aksi, hasil);
+  gambarRingkasan();
+  perbaruiPil();
+  kunciTombol(false);
+}
+
+/* Menjalankan kelima uji satu per satu, berurutan. */
+async function jalankanSemua() {
+  if (sedangBerjalan) return;
+  kunciTombol(true);
+  hasilUji = {};
+  el('log').innerHTML = '';
+  gambarRingkasan();
+
+  for (var i = 0; i < DAFTAR_UJI.length; i++) {
+    var aksi = DAFTAR_UJI[i].aksi;
+    tampilkanSedangJalan(aksi);
+
+    var hasil;
+    try {
+      hasil = await panggilWebApp(aksi);
+    } catch (galatTakTerduga) {
+      hasil = gagalKlien('Galat tak terduga di browser: ' + galatTakTerduga.message, 0);
+    }
+
+    hasilUji[aksi] = hasil;
+    gambarEntri(aksi, hasil);
+    gambarRingkasan();
+    perbaruiPil();
+  }
+
+  kunciTombol(false);
+}
+
+/* Menulis entri sementara di log selama permintaan berjalan. */
+function tampilkanSedangJalan(aksi) {
+  var log = el('log');
+  hapusKosong(log);
+
+  var lama = document.getElementById('sedang-' + aksi);
+  if (lama) lama.remove();
+
+  var entri = document.createElement('div');
+  entri.className = 'entri';
+  entri.id = 'sedang-' + aksi;
+  entri.innerHTML =
+    '<div class="kepala-entri">' +
+      '<span class="judul">' + esc(namaAksi(aksi)) + '</span>' +
+      '<span class="lencana tunggu">MENUNGGU</span>' +
+      '<span class="waktu">mengirim permintaan...</span>' +
+    '</div>' +
+    '<div class="isi"><p class="kosong">Menunggu balasan server. Permintaan pertama bisa memakan 5 sampai 15 detik.</p></div>';
+  log.appendChild(entri);
+}
+
+/* Menghapus baris "belum ada hasil" bila sudah ada entri sungguhan. */
+function hapusKosong(wadah) {
+  var kosong = wadah.querySelector('.kosong');
+  if (kosong && wadah.children.length === 1) wadah.innerHTML = '';
+}
+
+/* Menggambar satu entri rincian hasil. */
+function gambarEntri(aksi, hasil) {
+  var lama = document.getElementById('sedang-' + aksi);
+  if (lama) lama.remove();
+
+  var entriLama = document.getElementById('entri-' + aksi);
+  if (entriLama) entriLama.remove();
+
+  var entri = document.createElement('div');
+  entri.className = 'entri';
+  entri.id = 'entri-' + aksi;
+
+  var kelasLencana = hasil.ok ? 'ok' : 'gagal';
+  var teksLencana = hasil.ok ? 'BERHASIL' : 'GAGAL';
+
+  var waktuServer = '-';
+  if (hasil.data && typeof hasil.data.durasiMs === 'number') {
+    waktuServer = ms(hasil.data.durasiMs);
+  }
+
+  var kepala =
+    '<div class="kepala-entri">' +
+      '<span class="judul">' + esc(namaAksi(aksi)) + '</span>' +
+      '<span class="lencana ' + kelasLencana + '">' + teksLencana + '</span>' +
+      '<span class="waktu">server ' + esc(waktuServer) + ' &middot; total ' + esc(ms(hasil.durasiKlienMs)) + '</span>' +
+    '</div>';
+
+  var isi = '<div class="isi">';
+
+  if (!hasil.ok && hasil.error) {
+    isi += '<p class="pesan-galat">' + esc(hasil.error.pesan || 'Terjadi kegagalan tanpa pesan.') + '</p>';
+    if (hasil.error.kode) {
+      isi += '<p class="saran">Kode kegagalan: <strong>' + esc(hasil.error.kode) + '</strong></p>';
+    }
+    isi += '<p class="saran">' + esc(saranPerbaikan(hasil, aksi)) + '</p>';
+  }
+
+  if (hasil.data) {
+    isi += '<pre>' + esc(JSON.stringify(hasil.data, null, 2)) + '</pre>';
+  }
+
+  if (hasil.teksMentah) {
+    isi += '<p class="saran"><strong>Cuplikan balasan mentah:</strong></p>';
+    isi += '<pre>' + esc(hasil.teksMentah) + '</pre>';
+  }
+
+  isi += '</div>';
+  entri.innerHTML = kepala + isi;
+  el('log').appendChild(entri);
+}
+
+/* Memberi saran pemecahan masalah sesuai jenis kegagalan. */
+function saranPerbaikan(hasil, aksi) {
+  var kode = hasil.error && hasil.error.kode ? hasil.error.kode : '';
+
+  if (kode === 'GAGAL_KLIEN') {
+    return 'Periksa kotak URL di bagian 1. Pastikan URL lengkap, berakhiran /exec, dan tidak terpotong saat menyalin.';
+  }
+  if (kode === 'BALASAN_HTML') {
+    return 'Buka menu Deploy > Manage deployments pada Apps Script, ubah akses menjadi "Siapa saja" (Anyone), lalu deploy ulang sebagai versi baru. Bila opsi itu tidak ada, admin Workspace membatasi akses: uji dengan akun Google pribadi.';
+  }
+  if (kode === 'AKSI_TIDAK_DIKENAL') {
+    return 'Deployment masih memakai versi kode lama. Deploy ulang sebagai versi baru, bukan hanya menyimpan berkas.';
+  }
+  if (kode === 'BALASAN_BUKAN_JSON' || kode === 'BENTUK_BALASAN_ASING') {
+    return 'URL kemungkinan menunjuk ke deployment lain. Salin ulang URL dari menu Deploy > Manage deployments.';
+  }
+
+  var pesan = (hasil.error && hasil.error.pesan) ? hasil.error.pesan : '';
+
+  if (pesan.indexOf('ID_SPREADSHEET_KEDUA') !== -1 || pesan.indexOf('ID_FOLDER_DRIVE') !== -1) {
+    return 'Buka Code.gs dan isi konstanta yang disebut pada pesan galat, lalu deploy ulang sebagai versi baru.';
+  }
+  if (pesan.indexOf('tidak ditemukan') !== -1 || pesan.indexOf('not found') !== -1) {
+    return 'Periksa apakah ID benar dan apakah akun pemilik deployment punya akses ke berkas tersebut.';
+  }
+  if (pesan.indexOf('izin') !== -1 || pesan.indexOf('permission') !== -1 || pesan.indexOf('Authorization') !== -1) {
+    return 'Otorisasi belum diberikan. Buka editor Apps Script, jalankan fungsi jalankanUjiManual sekali, lalu setujui semua izin yang diminta.';
+  }
+  if (aksi === 'ujiLock' && pesan.indexOf('lock') !== -1) {
+    return 'Ada eksekusi lain yang menahan kunci. Tunggu satu menit lalu ulangi. Bila berulang, periksa menu Executions untuk eksekusi yang menggantung.';
+  }
+
+  return 'Baca pesan galat di atas, perbaiki penyebabnya di Code.gs, lalu deploy ulang sebagai versi baru.';
+}
+
+/* Menggambar tabel ringkasan dari hasilUji. */
+function gambarRingkasan() {
+  var badan = el('badan-ringkasan');
+  var adaHasil = false;
+
+  for (var kunci in hasilUji) {
+    if (Object.prototype.hasOwnProperty.call(hasilUji, kunci)) { adaHasil = true; break; }
+  }
+
+  if (!adaHasil) {
+    badan.innerHTML = '<tr><td colspan="5" class="kosong">Belum ada hasil. Jalankan uji terlebih dahulu.</td></tr>';
+    return;
+  }
+
+  var baris = '';
+  DAFTAR_UJI.forEach(function (uji) {
+    var hasil = hasilUji[uji.aksi];
+    if (!hasil) {
+      baris +=
+        '<tr>' +
+          '<td>' + esc(uji.nama) + '</td>' +
+          '<td class="numerik">-</td>' +
+          '<td class="numerik">-</td>' +
+          '<td class="numerik">-</td>' +
+          '<td class="kosong">belum dijalankan</td>' +
+        '</tr>';
+      return;
+    }
+
+    var status = hasil.ok ? '<span class="status-ok">Berhasil</span>' : '<span class="status-gagal">Gagal</span>';
+    var waktuServer = (hasil.data && typeof hasil.data.durasiMs === 'number') ? ms(hasil.data.durasiMs) : '-';
+    var catatan = hasil.ok ? ringkasCatatan(uji.aksi, hasil.data) : (hasil.error && hasil.error.pesan ? hasil.error.pesan : 'gagal tanpa pesan');
+
+    baris +=
+      '<tr>' +
+        '<td>' + esc(uji.nama) + '</td>' +
+        '<td class="numerik">' + status + '</td>' +
+        '<td class="numerik">' + esc(waktuServer) + '</td>' +
+        '<td class="numerik">' + esc(ms(hasil.durasiKlienMs)) + '</td>' +
+        '<td>' + esc(catatan) + '</td>' +
+      '</tr>';
+  });
+
+  badan.innerHTML = baris;
+}
+
+/* Catatan pendek khas tiap aksi, untuk kolom terakhir tabel ringkasan. */
+function ringkasCatatan(aksi, data) {
+  if (!data) return 'berhasil tanpa data';
+  if (aksi === 'ping') {
+    return 'Zona waktu: ' + (data.zonaWaktu || '-') + '; pengguna: ' + (data.penggunaEfektif || '-');
+  }
+  if (aksi === 'tulisBaca') {
+    return 'Baris ke-' + data.nomorBaris + ' pada sheet ' + data.namaSheet + ', cocok: ' + (data.cocok ? 'ya' : 'tidak');
+  }
+  if (aksi === 'bukaSheetKedua') {
+    return 'Sheet "' + data.namaSpreadsheet + '", sel A1 berisi "' + data.isiSelA1 + '"';
+  }
+  if (aksi === 'buatFileDrive') {
+    return 'File ' + data.namaFile + ' (' + data.ukuranByte + ' byte) di folder ' + data.namaFolder;
+  }
+  if (aksi === 'ujiLock') {
+    return 'Tunggu kunci ' + ms(data.waktuTungguMs) + ', ditahan ' + ms(data.lamaDitahanMs);
+  }
+  return 'berhasil';
+}
+
+/* Memperbarui tiga pil ringkasan di atas tombol. */
+function perbaruiPil() {
+  var total = DAFTAR_UJI.length;
+  var dijalankan = 0;
+  var berhasil = 0;
+  var gagal = 0;
+
+  DAFTAR_UJI.forEach(function (uji) {
+    var hasil = hasilUji[uji.aksi];
+    if (!hasil) return;
+    dijalankan++;
+    if (hasil.ok) berhasil++; else gagal++;
+  });
+
+  el('pil-jumlah').textContent = dijalankan + ' dari ' + total + ' uji';
+
+  var pilGagal = el('pil-gagal');
+  pilGagal.textContent = gagal + ' gagal';
+  pilGagal.className = 'pil' + (gagal > 0 ? ' gagal' : '');
+
+  var pilStatus = el('pil-status');
+  if (sedangBerjalan) {
+    pilStatus.textContent = 'Sedang berjalan';
+    pilStatus.className = 'pil tunggu';
+  } else if (dijalankan === 0) {
+    pilStatus.textContent = 'Belum dijalankan';
+    pilStatus.className = 'pil';
+  } else if (gagal === 0 && dijalankan === total) {
+    pilStatus.textContent = 'Semua lulus';
+    pilStatus.className = 'pil ok';
+  } else if (gagal === 0) {
+    pilStatus.textContent = 'Sebagian lulus';
+    pilStatus.className = 'pil ok';
+  } else {
+    pilStatus.textContent = 'Ada kegagalan';
+    pilStatus.className = 'pil gagal';
+  }
+}
+
+/* ==========================================================================
+   BAGIAN F. AKSI TOMBOL PENDUKUNG
+   ========================================================================== */
+
+/* Menyimpan URL ke localStorage. */
+function simpanUrl() {
+  var url = (el('url').value || '').trim();
+  if (!url) {
+    alert('Isi dulu kotak URL dengan URL deployment yang berakhiran /exec.');
+    return;
+  }
+  if (url.indexOf('/exec') === -1) {
+    alert('URL harus berakhiran /exec. URL /dev tidak berlaku untuk halaman ini.');
+    return;
+  }
+  try {
+    localStorage.setItem(KUNCI_SIMPAN, url);
+    perbaruiTautanGet();
+    alert('URL tersimpan di browser ini.');
+  } catch (e) {
+    alert('Browser menolak menyimpan data (mode privat). URL tetap dipakai selama halaman ini terbuka.');
+  }
+}
+
+/* Menghapus URL tersimpan. */
+function lupakanUrl() {
+  try {
+    localStorage.removeItem(KUNCI_SIMPAN);
+  } catch (e) { /* abaikan */ }
+  el('url').value = '';
+  URL_BAWAAN = '';
+  perbaruiTautanGet();
+}
+
+/* Menyesuaikan tautan "buka doGet" dengan URL yang sedang diisi. */
+function perbaruiTautanGet() {
+  var url = ambilUrl();
+  var tautan = el('tautan-get');
+  if (url && url.indexOf('/exec') !== -1) {
+    tautan.href = url;
+    tautan.style.pointerEvents = 'auto';
+    tautan.style.opacity = '1';
+  } else {
+    tautan.href = '#';
+    tautan.style.pointerEvents = 'none';
+    tautan.style.opacity = '.45';
+  }
+}
+
+/* Mengosongkan semua hasil. */
+function bersihkanHasil() {
+  hasilUji = {};
+  el('log').innerHTML = '<p class="kosong">Rincian tiap pengujian akan muncul di sini.</p>';
+  gambarRingkasan();
+  perbaruiPil();
+}
+
+/* Menyalin ringkasan ke papan klip dalam bentuk teks biasa. */
+async function salinRingkasan() {
+  var adaHasil = false;
+  for (var k in hasilUji) {
+    if (Object.prototype.hasOwnProperty.call(hasilUji, k)) { adaHasil = true; break; }
+  }
+  if (!adaHasil) {
+    alert('Belum ada hasil untuk disalin.');
+    return;
+  }
+
+  var garis = [];
+  garis.push('HASIL UJI KELAYAKAN E-NILAI');
+  garis.push('Waktu salin: ' + new Date().toLocaleString('id-ID'));
+  garis.push('');
+
+  DAFTAR_UJI.forEach(function (uji, nomor) {
+    var hasil = hasilUji[uji.aksi];
+    if (!hasil) {
+      garis.push((nomor + 1) + '. ' + uji.nama + ': belum dijalankan');
+      return;
+    }
+    var status = hasil.ok ? 'BERHASIL' : 'GAGAL';
+    var waktuServer = (hasil.data && typeof hasil.data.durasiMs === 'number') ? ms(hasil.data.durasiMs) : '-';
+    var catatan = hasil.ok
+      ? ringkasCatatan(uji.aksi, hasil.data)
+      : (hasil.error && hasil.error.pesan ? hasil.error.pesan : 'gagal tanpa pesan');
+    garis.push((nomor + 1) + '. ' + uji.nama + ': ' + status +
+      ' | server ' + waktuServer + ' | total ' + ms(hasil.durasiKlienMs) +
+      ' | ' + catatan);
+  });
+
+  var teks = garis.join('\n');
+
+  try {
+    await navigator.clipboard.writeText(teks);
+    alert('Ringkasan disalin ke papan klip.');
+  } catch (e) {
+    /* Bila clipboard API diblokir, tampilkan di jendela prompt agar bisa disalin manual. */
+    window.prompt('Salin teks berikut secara manual:', teks);
+  }
+}
+
+/* ==========================================================================
+   BAGIAN G. MENYIAPKAN HALAMAN
+   ========================================================================== */
+
+function siapkan() {
+  /* Isi kotak URL dari penyimpanan bila ada. */
+  try {
+    var tersimpan = localStorage.getItem(KUNCI_SIMPAN);
+    if (tersimpan) el('url').value = tersimpan;
+    else if (URL_BAWAAN) el('url').value = URL_BAWAAN;
+  } catch (e) {
+    if (URL_BAWAAN) el('url').value = URL_BAWAAN;
+  }
+
+  bangunTombol();
+  gambarRingkasan();
+  perbaruiPil();
+  perbaruiTautanGet();
+
+  el('url').addEventListener('input', perbaruiTautanGet);
+  el('tombol-simpan').addEventListener('click', simpanUrl);
+  el('tombol-lupakan').addEventListener('click', lupakanUrl);
+  el('tombol-semua').addEventListener('click', jalankanSemua);
+  el('tombol-bersihkan').addEventListener('click', bersihkanHasil);
+  el('tombol-salin').addEventListener('click', salinRingkasan);
+}
+
+document.addEventListener('DOMContentLoaded', siapkan);
+</script>
+</body>
+</html>
