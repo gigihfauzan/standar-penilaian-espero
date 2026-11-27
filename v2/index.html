@@ -6,9 +6,31 @@
 <title>E-Nilai</title>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/pages.css">
 <script src="config.js"></script>
-<!-- Pustaka Excel baca/tulis, versi dipatok 0.18.5 -->
 <script src="https://cdn.sheetjs.com/xlsx-0.18.5/package/dist/xlsx.full.min.js" defer></script>
+<script>
+/* Watchdog: bila modul utama (main.js) gagal dimuat atau tergantung lebih
+   dari 12 detik, tampilkan pesan galat jelas dan tombol "Coba lagi".
+   Ini menangkap semua kasus: file hilang, syntax error, fetch hang. */
+window.__enilaiWatchdog = setTimeout(function () {
+  var app = document.getElementById('app');
+  if (app && app.querySelector('.memuat-halaman')) {
+    app.innerHTML =
+      '<div class="memuat-halaman">' +
+        '<h2 style="margin:0 0 8px;font-size:1.1rem">Aplikasi tidak dapat dimuat</h2>' +
+        '<p style="max-width:480px;text-align:center;color:var(--teks-2);font-size:.9rem;margin:0 0 16px;line-height:1.5">' +
+          'Kemungkinan penyebab: (1) berkas JS di GitHub belum lengkap, ' +
+          '(2) URL web app di config.js salah, atau (3) koneksi internet lambat. ' +
+          'Buka DevTools (F12) &gt; Console untuk melihat galat persisnya.' +
+        '</p>' +
+        '<button onclick="location.reload()" style="padding:10px 20px;font-family:inherit;font-size:.95rem;font-weight:600;border-radius:9px;border:1px solid var(--aksen);background:var(--aksen);color:#fff;cursor:pointer">' +
+          'Coba lagi' +
+        '</button>' +
+      '</div>';
+  }
+}, 12000);
+</script>
 </head>
 <body>
 <div id="app" aria-live="polite">

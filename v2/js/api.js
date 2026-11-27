@@ -1,18 +1,14 @@
 /**
  * Jembatan komunikasi ke web app Apps Script.
- * Semua permintaan memakai POST dengan Content-Type text/plain untuk
- * menghindari preflight CORS.
+ * Semua fetch memiliki batas waktu. Bila server tidak menjawab,
+ * permintaan gagal cepat, bukan menggantung dan membuat aplikasi
+ * tampak macet di layar memuat.
  */
 import { ambilToken } from './auth.js';
 
 const BATAS_WAKTU_MS = 45000;
+const BATAS_WAKTU_INFO_MS = 8000;
 
-/**
- * Mengirim aksi ke web app.
- * @param {string} aksi  nama aksi sesuai DAFTAR_AKSI di Code.gs
- * @param {object} data  muatan data (opsional)
- * @returns {Promise<object>} data balasan bila ok, melempar {kode, pesan} bila gagal
- */
 export async function panggil(aksi, data = {}) {
   const url = window.APP_CONFIG && window.APP_CONFIG.URL_WEB_APP;
   if (!url || url.indexOf('TEMPEL') !== -1 || url.indexOf('/exec') === -1) {
@@ -20,10 +16,8 @@ export async function panggil(aksi, data = {}) {
     e.kode = 'URL_BELUM_DIISI';
     throw e;
   }
-
   const kendali = new AbortController();
   const pewaktu = setTimeout(() => kendali.abort(), BATAS_WAKTU_MS);
-
   let respons;
   try {
     respons = await fetch(url, {
@@ -68,17 +62,33 @@ export async function panggil(aksi, data = {}) {
   return json.data;
 }
 
-/** Mengambil info publik tanpa perlu token (nama sekolah, tema bawaan, logo). */
+/**
+ * Info publik (nama sekolah, tema, logo). Memakai timeout pendek 8 detik
+ * agar kegagalan jaringan tidak menahan layar memuat.
+ */
 export async function infoPublik() {
-  const url = window.APP_CONFIG.URL_WEB_APP;
-  if (!url || url.indexOf('/exec') === -1) return null;
+  const url = window.APP_CONFIG && window.APP_CONFIG.URL_WEB_APP;
+  if (!url || url.indexOf('TEMPEL') !== -1 || url.indexOf('/exec') === -1) return null;
+
+  const kendali = new AbortController();
+  const pewaktu = setTimeout(() => kendali.abort(), BATAS_WAKTU_INFO_MS);
+
   try {
-    const r = await fetch(url + '?ping=1', { method: 'GET', redirect: 'follow' });
+    const r = await fetch(url + '?ping=1', {
+      method: 'GET',
+      redirect: 'follow',
+      signal: kendali.signal,
+      cache: 'no-store'
+    });
+    clearTimeout(pewaktu);
+    if (!r.ok) return null;
     const teks = await r.text();
     if (teks.trim().charAt(0) === '<') return null;
     const json = JSON.parse(teks);
     return (json && json.ok && json.data && json.data.publik) || null;
   } catch (e) {
+    clearTimeout(pewaktu);
+    /* Gagal mengambil info publik tidak boleh menghentikan aplikasi. */
     return null;
   }
 }
