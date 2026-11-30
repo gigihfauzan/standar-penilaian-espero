@@ -15,6 +15,8 @@ import { renderAkun } from './halaman/akun.js';
 import { renderKelas } from './halaman/kelas.js';
 import { renderMapel } from './halaman/mapel.js';
 import { renderPenugasan } from './halaman/penugasan.js';
+import { renderSiswa } from './halaman/siswa.js';
+import { renderNaikKelas } from './halaman/naik-kelas.js';
 
 const akar = document.getElementById('aplikasi');
 let pengaturan = {};          // pengaturan publik (nama, logo, tema bawaan)
@@ -27,7 +29,9 @@ const HALAMAN = {
   '/akun': renderAkun,
   '/kelas': renderKelas,
   '/mapel': renderMapel,
-  '/penugasan': renderPenugasan
+  '/penugasan': renderPenugasan,
+  '/siswa': renderSiswa,
+  '/naik-kelas': renderNaikKelas
 };
 
 function terapkanPengaturan(p) {

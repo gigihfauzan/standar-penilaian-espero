@@ -1,4 +1,5 @@
-// Dialog modal memakai elemen <dialog> bawaan browser (fokus terkunci, tombol Esc menutup).
+// Dialog modal memakai elemen <dialog> bawaan browser: halaman di belakang dikunci, fokus terkurung,
+// tombol Esc / gestur kembali menutup, dan fokus dikembalikan ke tombol pemicu secara otomatis.
 import { el, ikon, segarkanIkon, tombolMemuat } from './ui.js';
 
 let nomor = 0;
@@ -9,7 +10,7 @@ export function bukaDialog({ judul, isi, lebar = '560px' }) {
   dlg.style.width = 'min(' + lebar + ', 96vw)';
   dlg.append(
     el('div', { class: 'dialog-kepala' },
-      el('h2', { id: idJudul }, judul),
+      el('h1', { id: idJudul }, judul),
       el('button', { type: 'button', class: 'tombol-sekunder kecil', 'aria-label': 'Tutup', onclick: () => dlg.close() }, ikon('x'))),
     el('div', { class: 'dialog-isi' }, isi));
   dlg.addEventListener('close', () => dlg.remove());
@@ -37,14 +38,14 @@ export function dialogForm({ judul, isi, labelSimpan = 'Simpan', saatSimpan, leb
   return dlg;
 }
 
-// Pertanyaan ya/tidak. Mengembalikan Promise<boolean>.
+// Pertanyaan ya/tidak. Mengembalikan Promise<boolean>. Fokus awal pada tombol Batal (aksi yang aman).
 export function konfirmasi(judul, pesan, labelYa = 'Ya, lanjutkan') {
   return new Promise((selesai) => {
     let hasil = false;
     const dlg = bukaDialog({ judul, lebar: '460px', isi: el('div', {},
       el('p', {}, pesan),
       el('div', { class: 'dialog-kaki' },
-        el('button', { type: 'button', class: 'tombol-sekunder', onclick: () => dlg.close() }, 'Batal'),
+        el('button', { type: 'button', class: 'tombol-sekunder', autofocus: true, onclick: () => dlg.close() }, 'Batal'),
         el('button', { type: 'button', class: 'tombol', onclick: () => { hasil = true; dlg.close(); } }, labelYa))) });
     dlg.addEventListener('close', () => selesai(hasil));
   });

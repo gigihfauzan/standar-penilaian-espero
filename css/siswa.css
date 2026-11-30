@@ -1,0 +1,28 @@
+/* Tahap 2B: daftar siswa, impor, dan naik kelas. Memakai token dari tema.css. */
+
+/* Dialog modal: cegah halaman di belakang ikut bergulir */
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+.dialog-kepala h1 { margin: 0; font-size: 1.15rem; }
+
+/* Pagination */
+.paging { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; margin: .5rem 0 1.25rem; }
+.paging .info { color: var(--teks-redup); }
+.paging select { min-height: 40px; padding: .2rem .5rem; border: 1px solid var(--garis-medan); border-radius: 8px;
+  background: var(--permukaan); color: var(--teks); font: inherit; }
+
+/* Sel yang dapat disunting pada pratinjau impor */
+.edit-sel input, .edit-sel select { width: 100%; min-width: 88px; min-height: 36px; padding: .2rem .4rem;
+  border: 1px solid var(--garis-medan); border-radius: 6px; background: var(--permukaan); color: var(--teks); font: inherit; }
+.tabel tr.baris-lewati td { opacity: .5; }
+.peringatan-sel { display: block; margin-top: .2rem; padding: .1rem .4rem; border-radius: 4px; background: var(--primer-lembut); color: var(--teks); }
+.kotak-gulir { max-height: 320px; overflow-y: auto; border: 1px solid var(--garis); border-radius: 8px; padding: .4rem; }
+
+/* Baris status siswa */
+.lencana.netral { background: var(--garis); color: var(--teks); }
+.ringkas-siswa { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: .25rem 0 1rem; }
+.pilihan-mode { display: grid; gap: .5rem; margin-bottom: 1rem; }
+.pilihan-mode .cek { align-items: flex-start; }
+.tabel-kecil { font-size: .88rem; }
+.dua-kolom { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 700px) { .dua-kolom { grid-template-columns: 1fr; } }

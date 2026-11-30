@@ -16,13 +16,14 @@ export const MENU = [
     { path: '/tahun-ajaran', label: 'Tahun Ajaran', ikon: 'calendar' },
     { path: '/kelas', label: 'Kelas dan Wali', ikon: 'school' },
     { path: '/mapel', label: 'Mata Pelajaran', ikon: 'book-marked' },
-    { path: '/penugasan', label: 'Penugasan Guru', ikon: 'user-check' } ] },
+    { path: '/penugasan', label: 'Penugasan Guru', ikon: 'user-check' },
+    { path: '/siswa', label: 'Data Siswa', ikon: 'graduation-cap' } ] },
   { kelompok: 'Kepala Sekolah', syarat: 'kepsek', butir: [
     { path: '/kepsek', label: 'Pemantauan Kepala Sekolah', ikon: 'eye', tahap: '4' } ] },
   { kelompok: 'Administrasi', syarat: 'admin', butir: [
     { path: '/pengaturan', label: 'Pengaturan Sekolah', ikon: 'settings' },
     { path: '/akun', label: 'Akun Pengguna', ikon: 'user' },
-    { path: '/siswa', label: 'Data Siswa', ikon: 'graduation-cap', tahap: '2B' },
+    { path: '/naik-kelas', label: 'Naik Kelas', ikon: 'trending-up' },
     { path: '/backup', label: 'Arsip dan Backup', ikon: 'database', tahap: '6A' } ] }
 ];
 

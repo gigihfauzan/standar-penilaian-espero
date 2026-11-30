@@ -16,17 +16,22 @@ export function muatXlsx() {
   return janji;
 }
 
-// Membaca berkas .xlsx/.xls/.csv -> larik baris (baris pertama = judul kolom). Semua nilai berupa teks.
-export async function bacaBerkas(file) {
+// Membaca berkas .xlsx/.xls/.csv -> larik baris (baris pertama = judul kolom).
+// mentah=false (bawaan): semua nilai berupa teks sesuai tampilan di Excel.
+// mentah=true: angka dan tanggal Excel dibaca apa adanya (tanggal menjadi NOMOR SERI); dipakai impor siswa
+//              agar tanggal lahir tidak salah tafsir (mm/dd vs dd/mm). CSV selalu dibaca sebagai teks.
+export async function bacaBerkas(file, { mentah = false } = {}) {
   if (file.size > 2 * 1024 * 1024) throw new Error('Berkas terlalu besar (maksimal 2 MB).');
   const X = await muatXlsx();
-  const wb = X.read(await file.arrayBuffer(), { type: 'array', codepage: 65001 });
+  const csv = /\.csv$/i.test(file.name);
+  const wb = X.read(await file.arrayBuffer(), { type: 'array', codepage: 65001, raw: csv });
   const ws = wb.Sheets[wb.SheetNames[0]];
   if (!ws) throw new Error('Berkas tidak berisi lembar kerja.');
-  return X.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+  return X.utils.sheet_to_json(ws, { header: 1, raw: mentah, defval: '' });
 }
 
 const normal = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+export { normal as normalKolom };
 
 // definisi: { kunci: ['judul alias 1', 'alias 2'] }. wajib: kunci yang harus ada kolomnya.
 // Hasil: [{no: nomor baris di Excel, kunci: teks, ...}], baris kosong dilewati.
