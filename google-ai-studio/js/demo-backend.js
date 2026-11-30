@@ -273,6 +273,7 @@ async function muatAtauInisialisasiDbDemo() {
 
   const seedSiswaDanRiwayat = buatSeedSiswaDemo();
   const seedKegiatan = buatSeedKegiatanDemo();
+  const seedNilai = buatSeedNilaiDemo();
 
   const db = {
     pengaturan: { ...PENGATURAN_AWAL_DEMO },
@@ -287,8 +288,9 @@ async function muatAtauInisialisasiDbDemo() {
     kegiatan: seedKegiatan.kegiatan,
     kktp_mapel: seedKegiatan.kktp_mapel,
     status_siswa_kegiatan: seedKegiatan.status_siswa_kegiatan,
-    nilai: [],
-    status_input: [],
+    nilai: seedNilai.nilai,
+    status_input: seedNilai.status_input,
+    _seed_nilai_v4: true,
     riwayat_nilai: [],
     sesi: {},
     gagal_login: {},
@@ -296,6 +298,91 @@ async function muatAtauInisialisasiDbDemo() {
   };
   localStorage.setItem(KUNCI_DB_DEMO, JSON.stringify(db));
   return db;
+}
+
+function buatSeedNilaiDemo() {
+  const waktu = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  const keg = 'KEG_DEMO_ASLM_1';
+  const nilai = [
+    // Kelas 7A: MTK sudah Final, IND dan SBK masih Draft (termasuk seri 250/235 & nilai < KKTP 75)
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_1', id_varian: 'VAR_26_7_IND_0', nilai: 88, status: 'draft', sumber: 'guru', diinput_oleh: 'USR_DEMO_03', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_1', id_varian: 'VAR_26_7_MTK_0', nilai: 82, status: 'final', sumber: 'guru', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_1', id_varian: 'VAR_26_7_SBK_0', nilai: 90, status: 'draft', sumber: 'guru', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_2', id_varian: 'VAR_26_7_IND_0', nilai: 76, status: 'draft', sumber: 'guru', diinput_oleh: 'USR_DEMO_03', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_2', id_varian: 'VAR_26_7_MTK_0', nilai: 80, status: 'final', sumber: 'guru', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_2', id_varian: 'VAR_26_7_SBK_0', nilai: 84, status: 'draft', sumber: 'guru', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_3', id_varian: 'VAR_26_7_IND_0', nilai: 80, status: 'draft', sumber: 'guru', diinput_oleh: 'USR_DEMO_03', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_3', id_varian: 'VAR_26_7_MTK_0', nilai: 70, status: 'final', sumber: 'guru', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_3', id_varian: 'VAR_26_7_SBK_0', nilai: 90, status: 'draft', sumber: 'guru', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+
+    // Kelas 7B: SIS_DEMO_7_4 jumlah 240 (seri paralel dengan 7_2 dan 7_3!), SIS_DEMO_7_6 belum lengkap (SBK kosong)
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_4', id_varian: 'VAR_26_7_IND_0', nilai: 82, status: 'final', sumber: 'guru', diinput_oleh: 'USR_DEMO_03', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_4', id_varian: 'VAR_26_7_MTK_0', nilai: 78, status: 'final', sumber: 'guru', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_4', id_varian: 'VAR_26_7_SBK_0', nilai: 80, status: 'final', sumber: 'guru', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_5', id_varian: 'VAR_26_7_IND_0', nilai: 74, status: 'final', sumber: 'guru', diinput_oleh: 'USR_DEMO_03', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_5', id_varian: 'VAR_26_7_MTK_0', nilai: 68, status: 'final', sumber: 'guru', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_5', id_varian: 'VAR_26_7_SBK_0', nilai: 78, status: 'final', sumber: 'guru', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_6', id_varian: 'VAR_26_7_IND_0', nilai: 85, status: 'final', sumber: 'guru', diinput_oleh: 'USR_DEMO_03', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_6', id_varian: 'VAR_26_7_MTK_0', nilai: 81, status: 'final', sumber: 'guru', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+
+    // Kelas 7E (Prakarya): 7_7 & 7_8 terisi lengkap, 7_9 belum ada nilai sama sekali
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_7', id_varian: 'VAR_26_7_IND_0', nilai: 91, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_7', id_varian: 'VAR_26_7_MTK_0', nilai: 86, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_7', id_varian: 'VAR_26_7_SBK_1', nilai: 88, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_8', id_varian: 'VAR_26_7_IND_0', nilai: 77, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_8', id_varian: 'VAR_26_7_MTK_0', nilai: 72, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_7_8', id_varian: 'VAR_26_7_SBK_1', nilai: 83, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+
+    // Kelas 8A & 8E
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_8_1', id_varian: 'VAR_26_8_IND_0', nilai: 84, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_8_1', id_varian: 'VAR_26_8_MTK_0', nilai: 79, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_8_1', id_varian: 'VAR_26_8_SBK_0', nilai: 87, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_8_2', id_varian: 'VAR_26_8_IND_0', nilai: 73, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_8_2', id_varian: 'VAR_26_8_MTK_0', nilai: 75, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_8_2', id_varian: 'VAR_26_8_SBK_0', nilai: 81, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_8_5', id_varian: 'VAR_26_8_IND_0', nilai: 89, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_8_5', id_varian: 'VAR_26_8_MTK_0', nilai: 92, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_8_5', id_varian: 'VAR_26_8_SBK_1', nilai: 85, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+
+    // Kelas 9A (campuran Seni Budaya & Prakarya)
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_9_1', id_varian: 'VAR_26_9_IND_0', nilai: 86, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_9_1', id_varian: 'VAR_26_9_MTK_0', nilai: 81, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_9_1', id_varian: 'VAR_26_9_SBK_0', nilai: 92, status: 'draft', sumber: 'guru', diinput_oleh: 'USR_DEMO_03', atas_nama: '', waktu },
+
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_9_4', id_varian: 'VAR_26_9_IND_0', nilai: 78, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_9_4', id_varian: 'VAR_26_9_MTK_0', nilai: 71, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu },
+    { id_kegiatan: keg, id_siswa: 'SIS_DEMO_9_4', id_varian: 'VAR_26_9_SBK_1', nilai: 84, status: 'final', sumber: 'impor', diinput_oleh: 'USR_DEMO_02', atas_nama: '', waktu }
+  ];
+
+  const status_input = [
+    { id_kegiatan: keg, id_varian: 'VAR_26_7_IND_0', id_kelas: 'KLS_26_7A', status: 'draft', dikirim_oleh: '', waktu_kirim: '', dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_7_MTK_0', id_kelas: 'KLS_26_7A', status: 'final', dikirim_oleh: 'USR_DEMO_02', waktu_kirim: waktu, dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_7_SBK_0', id_kelas: 'KLS_26_7A', status: 'draft', dikirim_oleh: '', waktu_kirim: '', dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_7_IND_0', id_kelas: 'KLS_26_7B', status: 'final', dikirim_oleh: 'USR_DEMO_03', waktu_kirim: waktu, dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_7_MTK_0', id_kelas: 'KLS_26_7B', status: 'final', dikirim_oleh: 'USR_DEMO_02', waktu_kirim: waktu, dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_7_IND_0', id_kelas: 'KLS_26_7E', status: 'final', dikirim_oleh: 'USR_DEMO_02', waktu_kirim: waktu, dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_7_MTK_0', id_kelas: 'KLS_26_7E', status: 'final', dikirim_oleh: 'USR_DEMO_02', waktu_kirim: waktu, dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_7_SBK_1', id_kelas: 'KLS_26_7E', status: 'final', dikirim_oleh: 'USR_DEMO_02', waktu_kirim: waktu, dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_8_IND_0', id_kelas: 'KLS_26_8A', status: 'final', dikirim_oleh: 'USR_DEMO_02', waktu_kirim: waktu, dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_8_MTK_0', id_kelas: 'KLS_26_8A', status: 'final', dikirim_oleh: 'USR_DEMO_02', waktu_kirim: waktu, dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_8_SBK_0', id_kelas: 'KLS_26_8A', status: 'final', dikirim_oleh: 'USR_DEMO_02', waktu_kirim: waktu, dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_8_IND_0', id_kelas: 'KLS_26_8E', status: 'final', dikirim_oleh: 'USR_DEMO_02', waktu_kirim: waktu, dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_8_MTK_0', id_kelas: 'KLS_26_8E', status: 'final', dikirim_oleh: 'USR_DEMO_02', waktu_kirim: waktu, dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_8_SBK_1', id_kelas: 'KLS_26_8E', status: 'final', dikirim_oleh: 'USR_DEMO_02', waktu_kirim: waktu, dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_9_IND_0', id_kelas: 'KLS_26_9A', status: 'final', dikirim_oleh: 'USR_DEMO_02', waktu_kirim: waktu, dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_9_MTK_0', id_kelas: 'KLS_26_9A', status: 'final', dikirim_oleh: 'USR_DEMO_02', waktu_kirim: waktu, dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_9_SBK_0', id_kelas: 'KLS_26_9A', status: 'draft', dikirim_oleh: '', waktu_kirim: '', dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu },
+    { id_kegiatan: keg, id_varian: 'VAR_26_9_SBK_1', id_kelas: 'KLS_26_9A', status: 'final', dikirim_oleh: 'USR_DEMO_02', waktu_kirim: waktu, dibuka_oleh: '', alasan_buka: '', versi: 1, waktu_ubah: waktu }
+  ];
+
+  return { nilai, status_input };
 }
 
 function buatSeedKegiatanDemo() {
@@ -558,6 +645,13 @@ function pastikanMigrasiDbDemo(db) {
   }
   if (!Array.isArray(db.riwayat_nilai)) {
     db.riwayat_nilai = [];
+    berubah = true;
+  }
+  if (!db._seed_nilai_v4 && db.nilai.length === 0 && db.status_input.length === 0) {
+    const seedN = buatSeedNilaiDemo();
+    db.nilai = seedN.nilai;
+    db.status_input = seedN.status_input;
+    db._seed_nilai_v4 = true;
     berubah = true;
   }
   if (Array.isArray(db.penugasan) && !db.penugasan.some((p) => p.id_penugasan === 'TUG_DEMO_3')) {
@@ -3303,6 +3397,619 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
     });
     simpanDbDemo(db);
     return balasanSukses({ id_kegiatan: idKegiatan, jumlah_kelas: hasil_per_kelas.length, total_berubah, dibulatkan, hasil_per_kelas });
+  }
+
+  /* ========================================================================
+     TAHAP 4: MESIN PERHITUNGAN TERPUSAT & PEMANTAUAN NILAI
+     ======================================================================== */
+
+  const RENTANG_HISTOGRAM_DEMO = [
+    { kunci: '0_49', label: '0–49', min: 0, max: 49 },
+    { kunci: '50_59', label: '50–59', min: 50, max: 59 },
+    { kunci: '60_69', label: '60–69', min: 60, max: 69 },
+    { kunci: '70_79', label: '70–79', min: 70, max: 79 },
+    { kunci: '80_89', label: '80–89', min: 80, max: 89 },
+    { kunci: '90_100', label: '90–100', min: 90, max: 100 }
+  ];
+
+  const bulatkanDuaDesimalDemo = (angka) => {
+    if (angka === null || angka === undefined || Number.isNaN(angka) || !Number.isFinite(angka)) return null;
+    const n = Number(angka);
+    const tanda = n < 0 ? -1 : 1;
+    const abs = Math.abs(n);
+    if (abs < 1e-6) return 0;
+    const tetap = abs.toFixed(10);
+    return tanda * Number(`${Math.round(Number(`${tetap}e2`))}e-2`);
+  };
+
+  const hitungStatKumpulanDemo = (nilaiList, totalPeserta, kktp) => {
+    const terisi = nilaiList.length;
+    let jumlah = 0;
+    let tertinggi = null;
+    let terendah = null;
+    let tuntas = 0;
+    let belum_tuntas = 0;
+    for (const v of nilaiList) {
+      jumlah += v;
+      if (tertinggi === null || v > tertinggi) tertinggi = v;
+      if (terendah === null || v < terendah) terendah = v;
+      if (v >= kktp) tuntas += 1;
+      else belum_tuntas += 1;
+    }
+    return {
+      total_peserta: totalPeserta,
+      terisi,
+      kosong: Math.max(0, totalPeserta - terisi),
+      rata_rata: terisi > 0 ? bulatkanDuaDesimalDemo(jumlah / terisi) : null,
+      tertinggi,
+      terendah,
+      tuntas,
+      belum_tuntas,
+      persen_tuntas: terisi > 0 ? bulatkanDuaDesimalDemo((tuntas / terisi) * 100) : null
+    };
+  };
+
+  const hitungHistogramDemo = (nilaiList) => {
+    const counts = RENTANG_HISTOGRAM_DEMO.map(() => 0);
+    for (const v of nilaiList) {
+      for (let i = 0; i < RENTANG_HISTOGRAM_DEMO.length; i++) {
+        if (v >= RENTANG_HISTOGRAM_DEMO[i].min && v <= RENTANG_HISTOGRAM_DEMO[i].max) {
+          counts[i] += 1;
+          break;
+        }
+      }
+    }
+    return {
+      labels: RENTANG_HISTOGRAM_DEMO.map((r) => r.label),
+      counts,
+      total: nilaiList.length
+    };
+  };
+
+  const cocokkanVarianSiswaDemo = (swObj, daftarVarian) => {
+    if (!daftarVarian || daftarVarian.length === 0) return null;
+    if (daftarVarian.length === 1) return daftarVarian[0];
+    const pil = String(swObj.id_varian_pilihan || '').trim().toLowerCase();
+    if (!pil) return null;
+    return daftarVarian.find((vr) =>
+      String(vr.id_varian || '').trim().toLowerCase() === pil ||
+      String(vr.nama || '').trim().toLowerCase() === pil ||
+      String(vr.singkatan || '').trim().toLowerCase() === pil
+    ) || null;
+  };
+
+  const terapkanPeringkatKompetisiDemo = (daftar, propRank) => {
+    const berperingkat = [];
+    for (const item of daftar) {
+      if (item.ada_nilai && item.jumlah !== null) berperingkat.push(item);
+      else item[propRank] = null;
+    }
+    berperingkat.sort((a, b) => (b.jumlah !== a.jumlah ? b.jumlah - a.jumlah : String(a.nama).localeCompare(String(b.nama))));
+    let posisi = 0;
+    let prev = null;
+    let rank = 0;
+    for (const item of berperingkat) {
+      posisi += 1;
+      if (prev === null || item.jumlah !== prev) {
+        rank = posisi;
+        prev = item.jumlah;
+      }
+      item[propRank] = rank;
+    }
+  };
+
+  const evaluasiAksesPemantauanDemo = () => {
+    const adalah_pengelola = punyaAkses(['standar_penilaian']);
+    const adalah_kepsek = punyaAkses(['kepsek']);
+    const kelasWaliSemua = (db.kelas || []).filter((k) => String(k.id_wali || '').trim() === sesi.id_pengguna);
+    if (!adalah_pengelola && !adalah_kepsek && kelasWaliSemua.length === 0) {
+      return { error: balasanError('AKSES_DITOLAK', 'Halaman pemantauan hanya tersedia bagi Admin, Standar Penilaian, Kepala Sekolah, atau Wali Kelas.') };
+    }
+    const mode_akses = adalah_pengelola ? 'penuh' : (adalah_kepsek ? 'hanya_lihat_sekolah' : 'wali_kelas');
+    return {
+      mode_akses,
+      boleh_lihat_semua_kelas: adalah_pengelola || adalah_kepsek,
+      adalah_pengelola,
+      adalah_kepsek,
+      kelasWaliSemua
+    };
+  };
+
+  const hitungMesinNilaiDemo = (kegMentah, hanyaFinal) => {
+    const keg = normalisasiKegDemo(kegMentah);
+    const ref = bangunRefInputDemo(keg.id_ta);
+    const petaPengguna = Object.fromEntries((db.pengguna || []).map((u) => [u.id_pengguna, u.nama_lengkap]));
+    const daftarKelas = (db.kelas || [])
+      .filter((k) => k.id_ta === keg.id_ta && keg.tingkat_peserta.includes(String(k.tingkat)))
+      .map((k) => ({ ...k, id_wali: String(k.id_wali || '').trim(), nama_wali: k.id_wali ? (petaPengguna[k.id_wali] || '') : '' }))
+      .sort((a, b) => (a.tingkat !== b.tingkat ? Number(a.tingkat) - Number(b.tingkat) : a.nama_kelas.localeCompare(b.nama_kelas)));
+
+    const petaKktp = ambilPetaKktpDemo(keg);
+    const slotPerTingkat = { '7': [], '8': [], '9': [] };
+    for (const sl of db.mapel_slot || []) {
+      if (sl.id_ta === keg.id_ta && sl.aktif && keg.tingkat_peserta.includes(String(sl.tingkat))) {
+        const vList = (ref.petaVarianBySlot[sl.id_slot] || []).map((v) => ({ id_varian: v.id_varian, id_slot: v.id_slot, nama: v.nama, singkatan: v.singkatan }));
+        slotPerTingkat[sl.tingkat].push({
+          id_slot: sl.id_slot,
+          tingkat: String(sl.tingkat),
+          kode: sl.kode,
+          nama: sl.nama,
+          singkatan: sl.singkatan || sl.nama,
+          urutan: Number(sl.urutan) || 0,
+          kktp: petaKktp.peta_slot[sl.id_slot] ?? keg.kktp_sekolah,
+          varian: vList,
+          multi_varian: vList.length > 1
+        });
+      }
+    }
+    for (const tg of keg.tingkat_peserta) {
+      slotPerTingkat[tg].sort((a, b) => (a.urutan !== b.urutan ? a.urutan - b.urutan : a.nama.localeCompare(b.nama)));
+    }
+
+    const pesertaInfo = hitungPesertaEfektifDemo(keg);
+    const pesertaAktif = pesertaInfo.daftar.filter((p) => p.status_efektif === 'ikut' || p.status_efektif === 'susulan');
+    const pesertaPerKelasMentah = {};
+    for (const sw of pesertaAktif) {
+      if (!pesertaPerKelasMentah[sw.id_kelas]) pesertaPerKelasMentah[sw.id_kelas] = [];
+      pesertaPerKelasMentah[sw.id_kelas].push(sw);
+    }
+
+    let belum_final_count = 0;
+    for (const kl of daftarKelas) {
+      const siswaKls = pesertaPerKelasMentah[kl.id_kelas] || [];
+      for (const sl of slotPerTingkat[kl.tingkat] || []) {
+        for (const vr of sl.varian) {
+          const adaTug = Boolean(ref.petaPenugasanByKey[`${vr.id_varian}|${kl.id_kelas}`]);
+          const saring = saringVarianDemo(siswaKls, vr, sl.varian);
+          if (saring.daftar.length === 0 && !adaTug) continue;
+          const stInfo = ambilStatusInputRowDemo(keg.id_kegiatan, vr.id_varian, kl.id_kelas);
+          if (stInfo.status !== 'final') belum_final_count += 1;
+        }
+      }
+    }
+
+    const petaNilaiMentah = {};
+    for (const nr of db.nilai || []) {
+      if (nr.id_kegiatan !== keg.id_kegiatan) continue;
+      const stN = String(nr.status || 'draft').trim().toLowerCase();
+      if (hanyaFinal && stN !== 'final') continue;
+      if (nr.nilai === '' || nr.nilai === null || nr.nilai === undefined) continue;
+      const num = Number(nr.nilai);
+      if (Number.isNaN(num) || num < 0 || num > 100) continue;
+      petaNilaiMentah[`${nr.id_siswa}|${nr.id_varian}`] = { nilai: Math.round(num), status: stN };
+    }
+
+    const siswaPerKelas = Object.fromEntries(daftarKelas.map((k) => [k.id_kelas, []]));
+    const siswaPerTingkat = Object.fromEntries(keg.tingkat_peserta.map((t) => [t, []]));
+    const daftar_remedial = [];
+    const daftar_belum_lengkap = [];
+
+    for (const sw of pesertaAktif) {
+      const slotTg = slotPerTingkat[sw.tingkat] || [];
+      const pembagi = slotTg.length;
+      const nilai_per_slot = {};
+      const mapel_kosong = [];
+      let jumlah = 0;
+      let terisi_count = 0;
+
+      for (const sl of slotTg) {
+        let vr = cocokkanVarianSiswaDemo(sw, sl.varian);
+        if (!vr && sl.multi_varian) {
+          const terisiVr = sl.varian.filter((v) => petaNilaiMentah[`${sw.id_siswa}|${v.id_varian}`]);
+          if (terisiVr.length === 1) vr = terisiVr[0];
+        }
+        const entri = vr ? (petaNilaiMentah[`${sw.id_siswa}|${vr.id_varian}`] || null) : null;
+        if (entri) {
+          const di_bawah_kktp = entri.nilai < sl.kktp;
+          jumlah += entri.nilai;
+          terisi_count += 1;
+          nilai_per_slot[sl.id_slot] = {
+            nilai: entri.nilai,
+            kosong: false,
+            status_nilai: entri.status,
+            id_varian: vr.id_varian,
+            nama_varian: vr.nama,
+            tag_varian: sl.multi_varian ? vr.nama.toLowerCase() : '',
+            kktp: sl.kktp,
+            di_bawah_kktp
+          };
+          if (di_bawah_kktp) {
+            daftar_remedial.push({
+              id_siswa: sw.id_siswa,
+              nisn: sw.nisn,
+              nama: sw.nama,
+              id_kelas: sw.id_kelas,
+              nama_kelas: sw.nama_kelas,
+              tingkat: sw.tingkat,
+              id_slot: sl.id_slot,
+              nama_slot: sl.nama,
+              singkatan_slot: sl.singkatan,
+              id_varian: vr.id_varian,
+              nama_varian: vr.nama,
+              nilai: entri.nilai,
+              kktp: sl.kktp,
+              selisih: sl.kktp - entri.nilai
+            });
+          }
+        } else {
+          mapel_kosong.push({ id_slot: sl.id_slot, nama_slot: sl.nama, singkatan_slot: sl.singkatan });
+          nilai_per_slot[sl.id_slot] = {
+            nilai: null,
+            kosong: true,
+            status_nilai: '',
+            id_varian: vr ? vr.id_varian : '',
+            nama_varian: vr ? vr.nama : '',
+            tag_varian: sl.multi_varian && vr ? vr.nama.toLowerCase() : '',
+            kktp: sl.kktp,
+            di_bawah_kktp: false
+          };
+        }
+      }
+
+      const ada_nilai = terisi_count > 0;
+      const status_kelengkapan = !ada_nilai ? 'belum_ada_nilai' : (mapel_kosong.length > 0 ? 'belum_lengkap' : 'lengkap');
+      const baris = {
+        id_siswa: sw.id_siswa,
+        nisn: sw.nisn,
+        nis: sw.nis,
+        nama: sw.nama,
+        jenis_kelamin: sw.jenis_kelamin,
+        id_kelas: sw.id_kelas,
+        nama_kelas: sw.nama_kelas,
+        tingkat: sw.tingkat,
+        id_varian_pilihan: sw.id_varian_pilihan,
+        status_peserta: sw.status_efektif,
+        nilai_per_slot,
+        jumlah: ada_nilai ? jumlah : null,
+        rata_rata: (ada_nilai && pembagi > 0) ? bulatkanDuaDesimalDemo(jumlah / pembagi) : null,
+        terisi_count,
+        total_slot: pembagi,
+        ada_nilai,
+        status_kelengkapan,
+        mapel_kosong,
+        peringkat_kelas: null,
+        peringkat_paralel: null
+      };
+      if (siswaPerKelas[sw.id_kelas]) siswaPerKelas[sw.id_kelas].push(baris);
+      if (siswaPerTingkat[sw.tingkat]) siswaPerTingkat[sw.tingkat].push(baris);
+      if (status_kelengkapan !== 'lengkap') {
+        daftar_belum_lengkap.push({
+          id_siswa: sw.id_siswa,
+          nisn: sw.nisn,
+          nama: sw.nama,
+          id_kelas: sw.id_kelas,
+          nama_kelas: sw.nama_kelas,
+          tingkat: sw.tingkat,
+          status_peserta: sw.status_efektif,
+          status_kelengkapan,
+          terisi_count,
+          total_slot: pembagi,
+          mapel_kosong: mapel_kosong.map((m) => m.nama_slot)
+        });
+      }
+    }
+
+    for (const kl of daftarKelas) terapkanPeringkatKompetisiDemo(siswaPerKelas[kl.id_kelas] || [], 'peringkat_kelas');
+    for (const tg of keg.tingkat_peserta) terapkanPeringkatKompetisiDemo(siswaPerTingkat[tg] || [], 'peringkat_paralel');
+
+    const bangunStatKelompokDemo = (barisList, slotList) => {
+      const statistik_slot = {};
+      const semua_nilai = [];
+      const rekap_varian = [];
+      let totalTerisi = 0;
+      let totalTuntas = 0;
+
+      for (const sl of slotList) {
+        const nilaiSlot = [];
+        for (const b of barisList) {
+          const sel = b.nilai_per_slot[sl.id_slot];
+          if (sel && !sel.kosong && sel.nilai !== null) {
+            nilaiSlot.push(sel.nilai);
+            semua_nilai.push(sel.nilai);
+            totalTerisi += 1;
+            if (sel.nilai >= sl.kktp) totalTuntas += 1;
+          }
+        }
+        const st = { ...hitungStatKumpulanDemo(nilaiSlot, barisList.length, sl.kktp), id_slot: sl.id_slot, kode: sl.kode, nama: sl.nama, singkatan: sl.singkatan, kktp: sl.kktp, multi_varian: sl.multi_varian, per_varian: [] };
+        if (sl.multi_varian) {
+          for (const vr of sl.varian) {
+            const nilaiV = [];
+            let pesertaV = 0;
+            for (const swRow of barisList) {
+              const cocok = cocokkanVarianSiswaDemo(swRow, sl.varian);
+              const sel = swRow.nilai_per_slot[sl.id_slot];
+              if ((cocok && cocok.id_varian === vr.id_varian) || (!cocok && sel && !sel.kosong && sel.id_varian === vr.id_varian)) {
+                pesertaV += 1;
+                if (sel && !sel.kosong && sel.nilai !== null) nilaiV.push(sel.nilai);
+              }
+            }
+            const sv = { ...hitungStatKumpulanDemo(nilaiV, pesertaV, sl.kktp), id_varian: vr.id_varian, id_slot: sl.id_slot, nama_slot: sl.nama, nama: vr.nama, singkatan: vr.singkatan, kktp: sl.kktp };
+            st.per_varian.push(sv);
+            rekap_varian.push(sv);
+          }
+        }
+        statistik_slot[sl.id_slot] = st;
+      }
+
+      let peserta_ada_nilai = 0;
+      let peserta_lengkap = 0;
+      let peserta_belum_lengkap = 0;
+      let peserta_belum_ada_nilai = 0;
+      let sumJumlah = 0;
+      for (const b of barisList) {
+        if (b.ada_nilai && b.jumlah !== null) {
+          peserta_ada_nilai += 1;
+          sumJumlah += b.jumlah;
+        }
+        if (b.status_kelengkapan === 'lengkap') peserta_lengkap += 1;
+        else if (b.status_kelengkapan === 'belum_lengkap') peserta_belum_lengkap += 1;
+        else peserta_belum_ada_nilai += 1;
+      }
+
+      return {
+        statistik_slot,
+        rekap_varian,
+        semua_nilai,
+        ringkasan: {
+          jumlah_peserta: barisList.length,
+          peserta_ada_nilai,
+          peserta_lengkap,
+          peserta_belum_lengkap,
+          peserta_belum_ada_nilai,
+          rata_rata_jumlah: peserta_ada_nilai > 0 ? bulatkanDuaDesimalDemo(sumJumlah / peserta_ada_nilai) : null,
+          rata_rata_seluruh_slot: (peserta_ada_nilai > 0 && slotList.length > 0) ? bulatkanDuaDesimalDemo(sumJumlah / (peserta_ada_nilai * slotList.length)) : null,
+          persen_tuntas_keseluruhan: totalTerisi > 0 ? bulatkanDuaDesimalDemo((totalTuntas / totalTerisi) * 100) : null,
+          total_sel_terisi: totalTerisi,
+          total_sel_tuntas: totalTuntas
+        }
+      };
+    };
+
+    const lembar_per_kelas = {};
+    for (const kl of daftarKelas) {
+      const barisKls = [...(siswaPerKelas[kl.id_kelas] || [])].sort((a, b) => a.nama.localeCompare(b.nama));
+      const statKls = bangunStatKelompokDemo(barisKls, slotPerTingkat[kl.tingkat] || []);
+      lembar_per_kelas[kl.id_kelas] = { kelas: kl, slot_mapel: slotPerTingkat[kl.tingkat] || [], baris_siswa: barisKls, ...statKls };
+    }
+
+    const lembar_paralel_per_tingkat = {};
+    const rekap_per_tingkat = {};
+    const semuaNilaiSekolah = [];
+    let totalTerisiSek = 0;
+    let totalTuntasSek = 0;
+    let totalPesertaSek = 0;
+    let totalAdaNilaiSek = 0;
+    let totalLengkapSek = 0;
+    let totalBelumLengkapSek = 0;
+    let totalBelumAdaNilaiSek = 0;
+    let sumRataSek = 0;
+    let bobotSek = 0;
+    const rekapVarianMap = {};
+
+    for (const tg of keg.tingkat_peserta) {
+      const slotTg = slotPerTingkat[tg] || [];
+      const barisPar = [...(siswaPerTingkat[tg] || [])].sort((a, b) => {
+        if (a.peringkat_paralel !== null && b.peringkat_paralel !== null) {
+          if (a.peringkat_paralel !== b.peringkat_paralel) return a.peringkat_paralel - b.peringkat_paralel;
+        } else if (a.peringkat_paralel !== null) return -1;
+        else if (b.peringkat_paralel !== null) return 1;
+        return a.nama.localeCompare(b.nama) || a.nama_kelas.localeCompare(b.nama_kelas);
+      });
+      const statTg = bangunStatKelompokDemo(barisPar, slotTg);
+      lembar_paralel_per_tingkat[tg] = { tingkat: tg, slot_mapel: slotTg, baris_siswa: barisPar, ...statTg };
+
+      const sebaran_per_slot = {};
+      for (const sl of slotTg) {
+        sebaran_per_slot[sl.id_slot] = hitungHistogramDemo(barisPar.map((b) => b.nilai_per_slot[sl.id_slot]).filter((sel) => sel && !sel.kosong && sel.nilai !== null).map((sel) => sel.nilai));
+      }
+
+      const daftar_kelas_tg = daftarKelas.filter((k) => k.tingkat === tg).map((k) => ({
+        id_kelas: k.id_kelas,
+        nama_kelas: k.nama_kelas,
+        nama_wali: k.nama_wali,
+        ringkasan: lembar_per_kelas[k.id_kelas].ringkasan,
+        statistik_slot: lembar_per_kelas[k.id_kelas].statistik_slot,
+        rekap_varian: lembar_per_kelas[k.id_kelas].rekap_varian
+      }));
+
+      rekap_per_tingkat[tg] = {
+        tingkat: tg,
+        slot_mapel: slotTg,
+        daftar_kelas: daftar_kelas_tg,
+        statistik_slot: statTg.statistik_slot,
+        rekap_varian: statTg.rekap_varian,
+        ringkasan: statTg.ringkasan,
+        sebaran_nilai: hitungHistogramDemo(statTg.semua_nilai),
+        sebaran_per_slot
+      };
+
+      semuaNilaiSekolah.push(...statTg.semua_nilai);
+      totalTerisiSek += statTg.ringkasan.total_sel_terisi;
+      totalTuntasSek += statTg.ringkasan.total_sel_tuntas;
+      totalPesertaSek += statTg.ringkasan.jumlah_peserta;
+      totalAdaNilaiSek += statTg.ringkasan.peserta_ada_nilai;
+      totalLengkapSek += statTg.ringkasan.peserta_lengkap;
+      totalBelumLengkapSek += statTg.ringkasan.peserta_belum_lengkap;
+      totalBelumAdaNilaiSek += statTg.ringkasan.peserta_belum_ada_nilai;
+      for (const b of barisPar) {
+        if (b.ada_nilai && b.jumlah !== null && slotTg.length > 0) {
+          sumRataSek += b.jumlah;
+          bobotSek += slotTg.length;
+        }
+      }
+      for (const rv of statTg.rekap_varian) {
+        const keyV = rv.nama.toLowerCase();
+        if (!rekapVarianMap[keyV]) rekapVarianMap[keyV] = { nama: rv.nama, singkatan: rv.singkatan, nilai_list: [], total_peserta: 0, tuntas: 0 };
+        rekapVarianMap[keyV].total_peserta += rv.total_peserta;
+        rekapVarianMap[keyV].tuntas += rv.tuntas;
+        for (const bp of barisPar) {
+          const slItem = bp.nilai_per_slot[rv.id_slot];
+          if (slItem && !slItem.kosong && slItem.id_varian === rv.id_varian && slItem.nilai !== null) rekapVarianMap[keyV].nilai_list.push(slItem.nilai);
+        }
+      }
+    }
+
+    const rekap_varian = Object.values(rekapVarianMap).sort((a, b) => a.nama.localeCompare(b.nama)).map((g) => {
+      const s = hitungStatKumpulanDemo(g.nilai_list, g.total_peserta, keg.kktp_sekolah);
+      s.tuntas = g.tuntas;
+      s.belum_tuntas = Math.max(0, g.nilai_list.length - g.tuntas);
+      s.persen_tuntas = g.nilai_list.length > 0 ? bulatkanDuaDesimalDemo((g.tuntas / g.nilai_list.length) * 100) : null;
+      return { ...s, nama: g.nama, singkatan: g.singkatan };
+    });
+
+    daftar_remedial.sort((a, b) => Number(a.tingkat) - Number(b.tingkat) || a.nama_kelas.localeCompare(b.nama_kelas) || a.nama.localeCompare(b.nama) || a.nama_slot.localeCompare(b.nama_slot));
+    daftar_belum_lengkap.sort((a, b) => Number(a.tingkat) - Number(b.tingkat) || a.nama_kelas.localeCompare(b.nama_kelas) || a.nama.localeCompare(b.nama));
+
+    return {
+      kegiatan: keg,
+      hanya_final: Boolean(hanyaFinal),
+      belum_final_count,
+      daftar_kelas: daftarKelas,
+      slot_per_tingkat: slotPerTingkat,
+      lembar_per_kelas,
+      lembar_paralel_per_tingkat,
+      rekap_per_tingkat,
+      ringkasan_sekolah: {
+        jumlah_peserta: totalPesertaSek,
+        peserta_ada_nilai: totalAdaNilaiSek,
+        peserta_lengkap: totalLengkapSek,
+        peserta_belum_lengkap: totalBelumLengkapSek,
+        peserta_belum_ada_nilai: totalBelumAdaNilaiSek,
+        rata_rata_seluruh_slot: bobotSek > 0 ? bulatkanDuaDesimalDemo(sumRataSek / bobotSek) : null,
+        persen_tuntas_keseluruhan: totalTerisiSek > 0 ? bulatkanDuaDesimalDemo((totalTuntasSek / totalTerisiSek) * 100) : null,
+        rekap_varian
+      },
+      sebaran_sekolah: hitungHistogramDemo(semuaNilaiSekolah),
+      daftar_remedial,
+      daftar_belum_lengkap
+    };
+  };
+
+  if (aksi === 'ambilKonteksPemantauan') {
+    const akses = evaluasiAksesPemantauanDemo();
+    if (akses.error) return akses.error;
+    const idTaDiminta = String(data.id_ta || '').trim();
+    const kegList = (db.kegiatan || []).map(normalisasiKegDemo).filter((k) => (!idTaDiminta || k.id_ta === idTaDiminta) && (akses.adalah_pengelola || k.status !== 'draft')).reverse();
+    let kegTerpilih = kegList.find((k) => k.id_kegiatan === String(data.id_kegiatan || '').trim()) || null;
+    if (!kegTerpilih && kegList.length > 0) {
+      const taAktif = (db.tahun_ajaran || []).find((t) => t.aktif) || (db.tahun_ajaran || [])[0];
+      const kandidat = taAktif ? kegList.filter((k) => k.id_ta === taAktif.id_ta) : kegList;
+      const sumber = kandidat.length > 0 ? kandidat : kegList;
+      kegTerpilih = sumber.find((k) => k.status === 'dibuka' || k.status === 'dikunci') || sumber[0];
+    }
+    const petaPengguna = Object.fromEntries((db.pengguna || []).map((u) => [u.id_pengguna, u.nama_lengkap]));
+    const daftarKelas = kegTerpilih ? (db.kelas || []).filter((kl) =>
+      kl.id_ta === kegTerpilih.id_ta &&
+      kegTerpilih.tingkat_peserta.includes(String(kl.tingkat)) &&
+      (akses.boleh_lihat_semua_kelas || String(kl.id_wali || '').trim() === sesi.id_pengguna)
+    ).map((kl) => ({ ...kl, id_wali: String(kl.id_wali || '').trim(), nama_wali: kl.id_wali ? (petaPengguna[kl.id_wali] || '') : '' }))
+      .sort((a, b) => Number(a.tingkat) - Number(b.tingkat) || a.nama_kelas.localeCompare(b.nama_kelas)) : [];
+
+    return balasanSukses({
+      mode_akses: akses.mode_akses,
+      boleh_lihat_paralel: akses.boleh_lihat_semua_kelas,
+      boleh_lihat_rekap: akses.boleh_lihat_semua_kelas,
+      boleh_lihat_grafik: akses.boleh_lihat_semua_kelas,
+      boleh_lihat_remedial: akses.boleh_lihat_semua_kelas,
+      boleh_kelola_progres: akses.adalah_pengelola,
+      tahun_ajaran: db.tahun_ajaran || [],
+      id_ta: kegTerpilih ? kegTerpilih.id_ta : (idTaDiminta || selesaikanTa('')),
+      kegiatan: kegList.map((k) => ({ id_kegiatan: k.id_kegiatan, id_ta: k.id_ta, jenis: k.jenis, nama: k.nama, semester: k.semester, status: k.status, tingkat_peserta: k.tingkat_peserta, tanggal_buka: k.tanggal_buka, tanggal_tutup: k.tanggal_tutup, mode_kktp: k.mode_kktp, kktp_sekolah: k.kktp_sekolah, tampil_kktp: k.tampil_kktp })),
+      kegiatan_terpilih: kegTerpilih,
+      kelas: daftarKelas
+    });
+  }
+
+  if (aksi === 'ambilLembarKelas') {
+    const akses = evaluasiAksesPemantauanDemo();
+    if (akses.error) return akses.error;
+    const kegMentah = (db.kegiatan || []).find((k) => k.id_kegiatan === String(data.id_kegiatan || '').trim());
+    if (!kegMentah) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
+    const keg = normalisasiKegDemo(kegMentah);
+    if (!akses.adalah_pengelola && keg.status === 'draft') return balasanError('AKSES_DITOLAK', 'Kegiatan Draft tidak tersedia untuk tampilan Anda.');
+
+    let idKelas = String(data.id_kelas || '').trim();
+    if (!idKelas) {
+      if (!akses.boleh_lihat_semua_kelas) {
+        const kWali = (db.kelas || []).filter((k) => k.id_ta === keg.id_ta && String(k.id_wali || '').trim() === sesi.id_pengguna && keg.tingkat_peserta.includes(String(k.tingkat)));
+        if (kWali.length === 0) return balasanError('AKSES_DITOLAK', 'Anda bukan wali kelas peserta kegiatan ini.');
+        idKelas = kWali[0].id_kelas;
+      } else {
+        return balasanError('KELAS_WAJIB', 'Pilih kelas yang akan ditampilkan.');
+      }
+    }
+    const kTarget = (db.kelas || []).find((k) => k.id_kelas === idKelas && k.id_ta === keg.id_ta);
+    if (!kTarget) return balasanError('KELAS_TIDAK_DITEMUKAN', 'Kelas tidak ditemukan pada tahun ajaran kegiatan.');
+    if (!akses.boleh_lihat_semua_kelas && String(kTarget.id_wali || '').trim() !== sesi.id_pengguna) {
+      return balasanError('AKSES_DITOLAK', 'Anda hanya berhak melihat Lembar Kelas untuk kelas perwalian Anda.');
+    }
+    const hasilMesin = hitungMesinNilaiDemo(keg, Boolean(data.hanya_final));
+    const lembar = hasilMesin.lembar_per_kelas[idKelas];
+    if (!lembar) return balasanError('KELAS_BUKAN_PESERTA', 'Kelas ini tidak termasuk peserta kegiatan.');
+    return balasanSukses({ mode_akses: akses.mode_akses, kegiatan: hasilMesin.kegiatan, hanya_final: hasilMesin.hanya_final, belum_final_count: hasilMesin.belum_final_count, kelas: lembar.kelas, slot_mapel: lembar.slot_mapel, baris_siswa: lembar.baris_siswa, statistik_slot: lembar.statistik_slot, rekap_varian: lembar.rekap_varian, ringkasan: lembar.ringkasan });
+  }
+
+  if (aksi === 'ambilLembarParalel') {
+    const akses = evaluasiAksesPemantauanDemo();
+    if (akses.error) return akses.error;
+    if (!akses.boleh_lihat_semua_kelas) return balasanError('AKSES_DITOLAK', 'Lembar Paralel hanya tersedia untuk Admin, Standar Penilaian, atau Kepala Sekolah.');
+    const kegMentah = (db.kegiatan || []).find((k) => k.id_kegiatan === String(data.id_kegiatan || '').trim());
+    if (!kegMentah) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
+    const keg = normalisasiKegDemo(kegMentah);
+    if (!akses.adalah_pengelola && keg.status === 'draft') return balasanError('AKSES_DITOLAK', 'Kegiatan Draft tidak tersedia untuk tampilan Anda.');
+    const hasilMesin = hitungMesinNilaiDemo(keg, Boolean(data.hanya_final));
+    const tgTersedia = hasilMesin.kegiatan.tingkat_peserta || [];
+    const tg = tgTersedia.includes(String(data.tingkat || '').trim()) ? String(data.tingkat).trim() : (tgTersedia[0] || '');
+    const dp = hasilMesin.lembar_paralel_per_tingkat[tg] || { tingkat: tg, slot_mapel: [], baris_siswa: [], statistik_slot: {}, rekap_varian: [], ringkasan: { jumlah_peserta: 0, peserta_ada_nilai: 0, peserta_lengkap: 0, peserta_belum_lengkap: 0, peserta_belum_ada_nilai: 0, rata_rata_jumlah: null, rata_rata_seluruh_slot: null, persen_tuntas_keseluruhan: null } };
+    return balasanSukses({ mode_akses: akses.mode_akses, kegiatan: hasilMesin.kegiatan, hanya_final: hasilMesin.hanya_final, belum_final_count: hasilMesin.belum_final_count, tingkat: tg, tingkat_tersedia: tgTersedia, ...dp });
+  }
+
+  if (aksi === 'ambilRekapDanGrafik') {
+    const akses = evaluasiAksesPemantauanDemo();
+    if (akses.error) return akses.error;
+    if (!akses.boleh_lihat_semua_kelas) return balasanError('AKSES_DITOLAK', 'Rekapitulasi dan Grafik hanya tersedia untuk Admin, Standar Penilaian, atau Kepala Sekolah.');
+    const kegMentah = (db.kegiatan || []).find((k) => k.id_kegiatan === String(data.id_kegiatan || '').trim());
+    if (!kegMentah) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
+    const keg = normalisasiKegDemo(kegMentah);
+    if (!akses.adalah_pengelola && keg.status === 'draft') return balasanError('AKSES_DITOLAK', 'Kegiatan Draft tidak tersedia untuk tampilan Anda.');
+    const hasilMesin = hitungMesinNilaiDemo(keg, Boolean(data.hanya_final));
+    return balasanSukses({ mode_akses: akses.mode_akses, kegiatan: hasilMesin.kegiatan, hanya_final: hasilMesin.hanya_final, belum_final_count: hasilMesin.belum_final_count, tingkat_tersedia: hasilMesin.kegiatan.tingkat_peserta, ringkasan_sekolah: hasilMesin.ringkasan_sekolah, rekap_per_tingkat: hasilMesin.rekap_per_tingkat, sebaran_sekolah: hasilMesin.sebaran_sekolah });
+  }
+
+  if (aksi === 'ambilDaftarRemedial') {
+    const akses = evaluasiAksesPemantauanDemo();
+    if (akses.error) return akses.error;
+    if (!akses.boleh_lihat_semua_kelas) return balasanError('AKSES_DITOLAK', 'Daftar Remedial hanya tersedia untuk Admin, Standar Penilaian, atau Kepala Sekolah.');
+    const kegMentah = (db.kegiatan || []).find((k) => k.id_kegiatan === String(data.id_kegiatan || '').trim());
+    if (!kegMentah) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
+    const keg = normalisasiKegDemo(kegMentah);
+    if (!akses.adalah_pengelola && keg.status === 'draft') return balasanError('AKSES_DITOLAK', 'Kegiatan Draft tidak tersedia untuk tampilan Anda.');
+    const hasilMesin = hitungMesinNilaiDemo(keg, Boolean(data.hanya_final));
+    const fTg = String(data.tingkat || '').trim();
+    const fKls = String(data.id_kelas || '').trim();
+    const fSlot = String(data.id_slot || '').trim();
+    const remedial = hasilMesin.daftar_remedial.filter((x) => (!fTg || x.tingkat === fTg) && (!fKls || x.id_kelas === fKls) && (!fSlot || x.id_slot === fSlot));
+    const belum_lengkap = hasilMesin.daftar_belum_lengkap.filter((x) => (!fTg || x.tingkat === fTg) && (!fKls || x.id_kelas === fKls));
+    const slotFilter = [];
+    for (const tg of hasilMesin.kegiatan.tingkat_peserta) {
+      if (fTg && tg !== fTg) continue;
+      for (const s of hasilMesin.slot_per_tingkat[tg] || []) slotFilter.push({ id_slot: s.id_slot, tingkat: tg, nama: s.nama, singkatan: s.singkatan, kktp: s.kktp });
+    }
+    return balasanSukses({
+      mode_akses: akses.mode_akses,
+      kegiatan: hasilMesin.kegiatan,
+      hanya_final: hasilMesin.hanya_final,
+      belum_final_count: hasilMesin.belum_final_count,
+      opsi_filter: { tingkat: hasilMesin.kegiatan.tingkat_peserta, kelas: hasilMesin.daftar_kelas.filter((k) => !fTg || k.tingkat === fTg), slot: slotFilter },
+      ringkasan: {
+        jumlah_kasus_remedial: remedial.length,
+        jumlah_siswa_remedial: new Set(remedial.map((r) => r.id_siswa)).size,
+        jumlah_belum_lengkap: belum_lengkap.length,
+        jumlah_belum_ada_nilai: belum_lengkap.filter((b) => b.status_kelengkapan === 'belum_ada_nilai').length
+      },
+      remedial,
+      belum_lengkap
+    });
   }
 
   return balasanError('AKSI_TIDAK_DIKENAL', `Aksi "${aksi}" tidak dikenali.`);

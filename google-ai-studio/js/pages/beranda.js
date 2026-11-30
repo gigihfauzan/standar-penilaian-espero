@@ -100,15 +100,21 @@ export function renderHalamanBeranda(wadah) {
       ? `Anda tercatat sebagai wali kelas untuk ${daftarPerwalian.join(', ')}. Pantau kelengkapan nilai dan unduh laporan kelas.`
       : 'Kartu ini otomatis menampilkan kelas perwalian Anda (hanya-lihat nilai & unduh laporan kelas) setelah ditetapkan di menu Kelas & Wali.';
 
+    const tautanWali = daftarPerwalian.length > 0
+      ? [
+          { label: 'Lihat Nilai Kelas', hash: '#pemantauan/kelas', ikon: 'users', utama: true },
+          { label: 'Unduh Laporan Kelas', hash: '#tahap/laporan-perwalian', ikon: 'printer' }
+        ]
+      : [
+          { label: 'Unduh Laporan Kelas', hash: '#tahap/laporan-perwalian', ikon: 'printer' }
+        ];
+
     grid.appendChild(
       buatKartuPeran({
         kicker: 'Wali Kelas',
         judul: 'Kelas Perwalian',
         deskripsi: deskripsiWali,
-        tautan: [
-          { label: 'Lihat Nilai Kelas', hash: '#tahap/nilai-perwalian', ikon: 'users' },
-          { label: 'Unduh Laporan Kelas', hash: '#tahap/laporan-perwalian', ikon: 'printer' }
-        ]
+        tautan: tautanWali
       }).kartu
     );
   }
@@ -118,11 +124,13 @@ export function renderHalamanBeranda(wadah) {
     const tautanStandar = [
       { label: 'Panel Standar Penilaian', hash: '#kegiatan/panel', ikon: 'clipboard-check', utama: true },
       { label: 'Pantau Progres Input', hash: '#progres', ikon: 'bar-chart-2' },
+      { label: 'Lembar Kelas & Paralel', hash: '#pemantauan/kelas', ikon: 'table-2' },
+      { label: 'Rekap, Grafik & Remedial', hash: '#pemantauan/rekap', ikon: 'grid-3x3' },
       { label: 'Impor Excel Guru', hash: '#impor-nilai', ikon: 'file-spreadsheet' },
       { label: 'Input Nilai Atas Nama', hash: '#nilai/input', ikon: 'edit-3' },
       { label: 'Kelola Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check' },
       { label: 'Peserta Kegiatan', hash: '#kegiatan/peserta', ikon: 'users' },
-      { label: 'Rekap & Laporan', hash: '#tahap/laporan', ikon: 'file-text' }
+      { label: 'Unduh Laporan Resmi', hash: '#tahap/laporan', ikon: 'file-text' }
     ];
     if (!punyaPeran('admin')) {
       tautanStandar.push(
@@ -168,9 +176,11 @@ export function renderHalamanBeranda(wadah) {
   // 5. Pemantauan Kepala Sekolah (kepsek atau turunan dari standar_penilaian/admin)
   if (punyaPeran('kepsek')) {
     const tautanKepsek = [
-      { label: 'Pantau Progres Input', hash: '#progres', ikon: 'bar-chart-2', utama: true },
-      { label: 'Lembar Kelas & Paralel', hash: '#tahap/pemantauan-nilai', ikon: 'eye' },
-      { label: 'Grafik & Rekapitulasi', hash: '#tahap/grafik-rekap', ikon: 'line-chart' }
+      { label: 'Lembar Kelas & Paralel', hash: '#pemantauan/kelas', ikon: 'table-2', utama: true },
+      { label: 'Rekapitulasi & Heatmap', hash: '#pemantauan/rekap', ikon: 'grid-3x3' },
+      { label: 'Grafik Nilai', hash: '#pemantauan/grafik', ikon: 'bar-chart-3' },
+      { label: 'Remedial & Belum Lengkap', hash: '#pemantauan/remedial', ikon: 'alert-circle' },
+      { label: 'Pantau Progres Input', hash: '#progres', ikon: 'bar-chart-2' }
     ];
     if (!punyaPeran('standar_penilaian')) {
       tautanKepsek.push({ label: 'Jadwal Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check' });

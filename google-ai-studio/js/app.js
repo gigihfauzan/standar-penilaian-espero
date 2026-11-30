@@ -41,6 +41,7 @@ import { renderHalamanInputNilai } from './pages/input-nilai.js';
 import { renderHalamanKegiatan } from './pages/kegiatan.js';
 import { renderHalamanLogin } from './pages/login.js';
 import { renderHalamanMaster } from './pages/master.js';
+import { renderHalamanPemantauan } from './pages/pemantauan.js';
 import { renderHalamanPengaturan } from './pages/pengaturan.js';
 import { renderHalamanProgresNilai } from './pages/progres-nilai.js';
 import { renderHalamanSiswa } from './pages/siswa.js';
@@ -57,7 +58,16 @@ const JUDUL_HALAMAN = {
   kegiatan: 'Kegiatan Penilaian',
   nilai: 'Input Nilai Penilaian',
   progres: 'Pemantauan Progres Input',
-  'impor-nilai': 'Impor Excel Guru'
+  'impor-nilai': 'Impor Excel Guru',
+  pemantauan: 'Pemantauan Nilai'
+};
+
+const JUDUL_SUB_PEMANTAUAN = {
+  kelas: 'Lembar Nilai per Kelas',
+  paralel: 'Lembar Paralel Tingkat',
+  rekap: 'Rekapitulasi & Heatmap',
+  grafik: 'Grafik Pemantauan Nilai',
+  remedial: 'Remedial & Belum Lengkap'
 };
 
 const JUDUL_SUB_MASTER = {
@@ -96,15 +106,18 @@ function susunGrupMenu() {
     }
   ];
 
+  const penggunaSaatIni = ambilPengguna();
+  const kelasWaliUser = (penggunaSaatIni && penggunaSaatIni.kelas_perwalian) || [];
+
   if (punyaPeran('guru')) {
     const itemGuru = [];
     if (!punyaPeran('standar_penilaian')) {
       itemGuru.push({ label: 'Jadwal Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check', aktif: true });
     }
-    itemGuru.push(
-      { label: 'Input Nilai', hash: '#nilai/input', ikon: 'edit-3', aktif: true },
-      { label: 'Kelas Perwalian', hash: '#tahap/nilai-perwalian', ikon: 'users', tahap: '4' }
-    );
+    itemGuru.push({ label: 'Input Nilai', hash: '#nilai/input', ikon: 'edit-3', aktif: true });
+    if (kelasWaliUser.length > 0 && !punyaPeran('standar_penilaian') && !punyaPeran('kepsek')) {
+      itemGuru.push({ label: 'Kelas Perwalian', hash: '#pemantauan/kelas', ikon: 'users', aktif: true });
+    }
     grup.push({
       judul: 'Mengajar & Perwalian',
       item: itemGuru
@@ -134,21 +147,26 @@ function susunGrupMenu() {
     });
   }
 
-  if (punyaPeran('kepsek')) {
-    const itemKepsek = [];
-    if (!punyaPeran('standar_penilaian')) {
-      itemKepsek.push(
-        { label: 'Jadwal Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check', aktif: true },
-        { label: 'Pantau Progres (Lihat)', hash: '#progres', ikon: 'bar-chart-2', aktif: true }
-      );
-    }
-    itemKepsek.push(
-      { label: 'Lembar Kelas & Paralel', hash: '#tahap/pemantauan-nilai', ikon: 'eye', tahap: '4' },
-      { label: 'Grafik & Rekap', hash: '#tahap/grafik-rekap', ikon: 'line-chart', tahap: '4' }
-    );
+  if (punyaPeran('standar_penilaian') || punyaPeran('kepsek')) {
+    grup.push({
+      judul: 'Pemantauan Nilai',
+      item: [
+        { label: 'Lembar Kelas', hash: '#pemantauan/kelas', ikon: 'table-2', aktif: true },
+        { label: 'Lembar Paralel', hash: '#pemantauan/paralel', ikon: 'list-ordered', aktif: true },
+        { label: 'Rekapitulasi & Heatmap', hash: '#pemantauan/rekap', ikon: 'grid-3x3', aktif: true },
+        { label: 'Grafik Nilai', hash: '#pemantauan/grafik', ikon: 'bar-chart-3', aktif: true },
+        { label: 'Remedial & Belum Lengkap', hash: '#pemantauan/remedial', ikon: 'alert-circle', aktif: true }
+      ]
+    });
+  }
+
+  if (punyaPeran('kepsek') && !punyaPeran('standar_penilaian')) {
     grup.push({
       judul: 'Kepala Sekolah',
-      item: itemKepsek
+      item: [
+        { label: 'Jadwal Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check', aktif: true },
+        { label: 'Pantau Progres (Lihat)', hash: '#progres', ikon: 'bar-chart-2', aktif: true }
+      ]
     });
   }
 
@@ -245,7 +263,8 @@ function renderKerangkaDanHalaman(rute, parameter) {
       const sedangAktif = hashSekarang === item.hash ||
         (item.hash === '#kegiatan/peserta' && hashSekarang.startsWith('#kegiatan/peserta/')) ||
         (item.hash === '#nilai/input' && hashSekarang.startsWith('#nilai/')) ||
-        (item.hash === '#progres' && hashSekarang.startsWith('#progres/'));
+        (item.hash === '#progres' && hashSekarang.startsWith('#progres/')) ||
+        (item.hash === '#pemantauan/kelas' && (hashSekarang === '#pemantauan' || hashSekarang.startsWith('#pemantauan/kelas')));
       const btnMenu = buatElemen('button', {
         type: 'button',
         className: `item-menu${sedangAktif ? ' aktif' : ''}`,
@@ -360,13 +379,16 @@ function renderKerangkaDanHalaman(rute, parameter) {
     .join(', ');
 
   const subKeyKegiatan = String(parameter || '').split('/')[0].toLowerCase();
+  const subKeyPemantauan = String(parameter || '').split('/')[0].toLowerCase();
   const judulHalaman = rute === 'master'
     ? (JUDUL_SUB_MASTER[String(parameter || '').toLowerCase()] || 'Data Master Dasar')
     : rute === 'siswa'
       ? (JUDUL_SUB_SISWA[String(parameter || '').toLowerCase()] || 'Data Siswa & Naik Kelas')
       : rute === 'kegiatan'
         ? (JUDUL_SUB_KEGIATAN[subKeyKegiatan] || 'Kegiatan Penilaian')
-        : (JUDUL_HALAMAN[rute] || (rute === 'tahap' ? 'Tahap Berikutnya' : 'Beranda'));
+        : rute === 'pemantauan'
+          ? (JUDUL_SUB_PEMANTAUAN[subKeyPemantauan] || 'Pemantauan Nilai')
+          : (JUDUL_HALAMAN[rute] || (rute === 'tahap' ? 'Tahap Berikutnya' : 'Beranda'));
 
   const topbar = buatElemen('header', { className: 'topbar' }, [
     buatElemen('div', { className: 'topbar-kiri' }, [
@@ -424,6 +446,8 @@ function renderKerangkaDanHalaman(rute, parameter) {
     renderHalamanProgresNilai(kontenUtama, parameter);
   } else if (rute === 'impor-nilai') {
     renderHalamanImporNilai(kontenUtama, parameter);
+  } else if (rute === 'pemantauan') {
+    renderHalamanPemantauan(kontenUtama, parameter);
   } else if (rute === 'tahap') {
     renderHalamanTahapBerikutnya(kontenUtama, parameter);
   } else {
