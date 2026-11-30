@@ -10,5 +10,5 @@
  */
 window.ENILAI_CONFIG = {
   WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxAw4UkQ9eXEA7FfCIDSEiAHv7l_Gc2eaNaemZ2lMlBJrGvnTmX7BIKXADLpT1Dtnowiw/exec',
-  MODE_DEMO_OTOMATIS: true
+  MODE_DEMO_OTOMATIS: false
 };
