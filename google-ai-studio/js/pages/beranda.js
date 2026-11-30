@@ -1,0 +1,166 @@
+/**
+ * js/pages/beranda.js
+ * Beranda dinamis yang menampilkan kartu ringkasan sesuai peran gabungan pengguna:
+ * - Tugas Mengajar Saya (guru)
+ * - Kelas Perwalian (guru / wali kelas)
+ * - Panel Standar Penilaian (standar_penilaian)
+ * - Administrasi (admin)
+ * - Pemantauan Kepala Sekolah (kepsek)
+ */
+
+import {
+  ambilPengaturanSekolah,
+  ambilPengguna,
+  punyaPeran
+} from '../auth.js';
+import { navigasiKe } from '../router.js';
+import {
+  bersihkan,
+  buatElemen,
+  ikonLucide,
+  labelPeran,
+  segarkanIkon
+} from '../ui.js';
+
+function buatKartuPeran({ kicker, judul, deskripsi, tautan }) {
+  const daftarAksi = buatElemen('div', { className: 'daftar-tautan-kartu' });
+
+  for (const item of tautan) {
+    daftarAksi.appendChild(
+      buatElemen('button', {
+        type: 'button',
+        className: item.utama ? 'tombol tombol-utama' : 'tombol tombol-sekunder',
+        onClick: () => navigasiKe(item.hash)
+      }, [
+        item.ikon ? ikonLucide(item.ikon) : null,
+        buatElemen('span', { textContent: item.label })
+      ])
+    );
+  }
+
+  return buatElemen('article', { className: 'kartu' }, [
+    buatElemen('div', { className: 'kepala-kartu' }, [
+      buatElemen('div', {}, [
+        buatElemen('p', { className: 'kicker-kartu', textContent: kicker }),
+        buatElemen('h2', { className: 'judul-kartu', textContent: judul })
+      ])
+    ]),
+    buatElemen('p', { className: 'deskripsi-kartu', textContent: deskripsi }),
+    daftarAksi
+  ]);
+}
+
+export function renderHalamanBeranda(wadah) {
+  bersihkan(wadah);
+  const pengguna = ambilPengguna();
+  const pengaturan = ambilPengaturanSekolah();
+
+  if (!pengguna) return;
+
+  const peranAsliTeks = (pengguna.peran_asli || []).map(labelPeran).join(', ');
+  const peranEfektifTeks = (pengguna.peran_efektif || []).map(labelPeran).join(', ');
+
+  const kepala = buatElemen('header', { className: 'kepala-halaman' }, [
+    buatElemen('div', {}, [
+      buatElemen('h1', {
+        className: 'judul-halaman',
+        textContent: `Selamat datang, ${pengguna.nama_lengkap}`
+      }),
+      buatElemen('div', { className: 'baris-metadata' }, [
+        buatElemen('span', { textContent: pengaturan.nama_sekolah || 'Sekolah' }),
+        buatElemen('span', { 'aria-hidden': 'true', textContent: '·' }),
+        buatElemen('span', { textContent: `Peran akun: ${peranAsliTeks}` }),
+        buatElemen('span', { 'aria-hidden': 'true', textContent: '·' }),
+        buatElemen('span', { textContent: `Hak akses aktif: ${peranEfektifTeks}` })
+      ])
+    ])
+  ]);
+
+  const grid = buatElemen('section', { className: 'grid-kartu-peran' });
+
+  // 1. Tugas Mengajar Saya (peran guru atau turunan dari standar_penilaian/admin)
+  if (punyaPeran('guru')) {
+    grid.appendChild(
+      buatKartuPeran({
+        kicker: 'Guru Mata Pelajaran',
+        judul: 'Tugas Mengajar Saya',
+        deskripsi: 'Daftar rombel dan mata pelajaran yang Anda ampu beserta akses pengisian nilai asesmen akan tampil di sini setelah penugasan diatur.',
+        tautan: [
+          { label: 'Input Nilai', hash: '#tahap/input-nilai', ikon: 'edit-3', utama: true },
+          { label: 'Impor Excel Guru', hash: '#tahap/impor-nilai', ikon: 'file-spreadsheet' }
+        ]
+      })
+    );
+  }
+
+  // 2. Kelas Perwalian (berdasarkan kelas.id_wali yang disiapkan di Tahap 2A)
+  const daftarPerwalian = pengguna.kelas_perwalian || [];
+  if (punyaPeran('guru') || daftarPerwalian.length > 0) {
+    const deskripsiWali = daftarPerwalian.length > 0
+      ? `Anda tercatat sebagai wali kelas untuk ${daftarPerwalian.join(', ')}. Pantau kelengkapan nilai dan unduh laporan kelas.`
+      : 'Kartu ini otomatis menampilkan kelas perwalian Anda (hanya-lihat nilai & unduh laporan kelas) setelah data rombel dan wali kelas diatur pada Tahap 2A.';
+
+    grid.appendChild(
+      buatKartuPeran({
+        kicker: 'Wali Kelas',
+        judul: 'Kelas Perwalian',
+        deskripsi: deskripsiWali,
+        tautan: [
+          { label: 'Lihat Nilai Kelas', hash: '#tahap/nilai-perwalian', ikon: 'users' },
+          { label: 'Unduh Laporan Kelas', hash: '#tahap/laporan-perwalian', ikon: 'printer' }
+        ]
+      })
+    );
+  }
+
+  // 3. Panel Standar Penilaian (standar_penilaian atau turunan dari admin)
+  if (punyaPeran('standar_penilaian')) {
+    grid.appendChild(
+      buatKartuPeran({
+        kicker: 'Tim Standar Penilaian',
+        judul: 'Panel Standar Penilaian',
+        deskripsi: 'Kelola kegiatan asesmen (ASLM, ASAS, ASAT), pantau progres pengisian nilai seluruh guru, kunci kegiatan, serta terbitkan laporan.',
+        tautan: [
+          { label: 'Kelola Kegiatan', hash: '#tahap/kegiatan', ikon: 'calendar-check', utama: true },
+          { label: 'Pemantauan Progres', hash: '#tahap/progres', ikon: 'bar-chart-2' },
+          { label: 'Rekap & Laporan', hash: '#tahap/laporan', ikon: 'file-text' }
+        ]
+      })
+    );
+  }
+
+  // 4. Administrasi (khusus admin)
+  if (punyaPeran('admin')) {
+    grid.appendChild(
+      buatKartuPeran({
+        kicker: 'Administrator Sekolah',
+        judul: 'Administrasi',
+        deskripsi: 'Atur profil sekolah, kop surat, logo, dan tema bawaan pada Pengaturan Sekolah, serta kelola data master dan arsip pada tahap berikutnya.',
+        tautan: [
+          { label: 'Pengaturan Sekolah', hash: '#pengaturan', ikon: 'settings', utama: true },
+          { label: 'Akun & Data Master', hash: '#tahap/master-pengguna', ikon: 'database' },
+          { label: 'Cadangan & Arsip', hash: '#tahap/arsip-backup', ikon: 'archive' }
+        ]
+      })
+    );
+  }
+
+  // 5. Pemantauan Kepala Sekolah (kepsek atau turunan dari standar_penilaian/admin)
+  if (punyaPeran('kepsek')) {
+    grid.appendChild(
+      buatKartuPeran({
+        kicker: 'Pimpinan Sekolah',
+        judul: 'Pemantauan Kepala Sekolah',
+        deskripsi: 'Tampilan hanya-lihat untuk memantau ketercapaian KKTP, lembar kelas dan paralel, grafik rekapitulasi, serta daftar remedial.',
+        tautan: [
+          { label: 'Lembar Kelas & Paralel', hash: '#tahap/pemantauan-nilai', ikon: 'eye', utama: true },
+          { label: 'Grafik & Rekapitulasi', hash: '#tahap/grafik-rekap', ikon: 'line-chart' }
+        ]
+      })
+    );
+  }
+
+  wadah.appendChild(kepala);
+  wadah.appendChild(grid);
+  segarkanIkon(wadah);
+}

@@ -1,1 +1,41 @@
-//test
+<!DOCTYPE html>
+<html lang="id" data-tema="light-blue" data-mode="terang">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Sistem Pengolahan Nilai Asesmen Sekolah E-Nilai" />
+  <title>E-Nilai — Sistem Pengolahan Nilai Sekolah</title>
+
+  <!-- Tipografi bersih untuk antarmuka kerja dan angka tabel sejajar -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Lembar gaya token tema dan komponen UI -->
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/components.css" />
+
+  <!-- Pustaka ikon Lucide garis tipis dengan versi tetap via CDN -->
+  <script src="https://unpkg.com/lucide@0.553.0/dist/umd/lucide.min.js" defer></script>
+
+  <!-- Konfigurasi URL Web App Google Apps Script -->
+  <script src="config.js"></script>
+</head>
+<body>
+  <div id="akar-aplikasi" class="akar-aplikasi">
+    <div class="muat-awal">
+      <div class="pemutar" aria-hidden="true"></div>
+      <p>Memuat aplikasi...</p>
+    </div>
+  </div>
+
+  <!-- Wadah notifikasi toast -->
+  <div id="wadah-toast" class="wadah-toast" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Titik masuk utama aplikasi (ES Module tanpa langkah build) -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

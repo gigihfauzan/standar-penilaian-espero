@@ -1,0 +1,412 @@
+/**
+ * js/app.js
+ * Titik masuk aplikasi E-Nilai: menginisialisasi tema, memuat pengaturan publik,
+ * merender kerangka responsif (sidebar/drawer + bilah atas + pemilih tema),
+ * dan menghubungkan router hash ke halaman yang sesuai.
+ */
+
+import {
+  ambilPengaturanSekolah,
+  ambilPengguna,
+  berlanggananAuth,
+  inisialisasiPenanganSesiHabis,
+  keluarAplikasi,
+  muatPengaturanPublik,
+  punyaPeran,
+  sudahMasuk
+} from './auth.js';
+import { navigasiKe, terapkanPenjagaRute } from './router.js';
+import {
+  apakahPakaiPreferensiPribadi,
+  DAFTAR_TEMA,
+  pilihModePribadi,
+  pilihTemaPribadi,
+  resetKeBawaanSekolah,
+  terapkanTemaSekarang
+} from './theme.js';
+import {
+  apakahLogoDataUriAman,
+  bersihkan,
+  buatElemen,
+  ikonLucide,
+  labelPeran,
+  segarkanIkon,
+  tampilkanToast
+} from './ui.js';
+import { renderHalamanBeranda } from './pages/beranda.js';
+import { renderHalamanGantiPassword } from './pages/ganti-password.js';
+import { renderHalamanLogin } from './pages/login.js';
+import { renderHalamanPengaturan } from './pages/pengaturan.js';
+import { renderHalamanTahapBerikutnya } from './pages/tahap-berikutnya.js';
+
+const akar = document.getElementById('akar-aplikasi');
+
+const JUDUL_HALAMAN = {
+  beranda: 'Beranda',
+  pengaturan: 'Pengaturan Sekolah',
+  'ganti-password': 'Ganti Kata Sandi'
+};
+
+/**
+ * Menyusun daftar menu sidebar yang dikelompokkan berdasarkan peran gabungan pengguna.
+ * Menyembunyikan menu di frontend bersifat kosmetik; otorisasi tetap diperiksa di server.
+ */
+function susunGrupMenu() {
+  const grup = [
+    {
+      judul: 'Umum',
+      item: [
+        { label: 'Beranda', hash: '#beranda', ikon: 'layout-dashboard', aktif: true },
+        { label: 'Ganti Kata Sandi', hash: '#ganti-password', ikon: 'key-round', aktif: true }
+      ]
+    }
+  ];
+
+  if (punyaPeran('guru')) {
+    grup.push({
+      judul: 'Mengajar & Perwalian',
+      item: [
+        { label: 'Input Nilai', hash: '#tahap/input-nilai', ikon: 'edit-3', tahap: '3B' },
+        { label: 'Impor Excel Guru', hash: '#tahap/impor-nilai', ikon: 'file-spreadsheet', tahap: '3B' },
+        { label: 'Kelas Perwalian', hash: '#tahap/nilai-perwalian', ikon: 'users', tahap: '4' }
+      ]
+    });
+  }
+
+  if (punyaPeran('standar_penilaian')) {
+    grup.push({
+      judul: 'Standar Penilaian',
+      item: [
+        { label: 'Kegiatan Penilaian', hash: '#tahap/kegiatan', ikon: 'calendar-check', tahap: '3A' },
+        { label: 'Pantau Progres', hash: '#tahap/progres', ikon: 'bar-chart-2', tahap: '3B' },
+        { label: 'Rekap & Laporan', hash: '#tahap/laporan', ikon: 'file-text', tahap: '5A' }
+      ]
+    });
+  }
+
+  if (punyaPeran('kepsek')) {
+    grup.push({
+      judul: 'Kepala Sekolah',
+      item: [
+        { label: 'Lembar Kelas & Paralel', hash: '#tahap/pemantauan-nilai', ikon: 'eye', tahap: '4' },
+        { label: 'Grafik & Rekap', hash: '#tahap/grafik-rekap', ikon: 'line-chart', tahap: '4' }
+      ]
+    });
+  }
+
+  if (punyaPeran('admin')) {
+    grup.push({
+      judul: 'Administrasi',
+      item: [
+        { label: 'Pengaturan Sekolah', hash: '#pengaturan', ikon: 'settings', aktif: true },
+        { label: 'Data Master & Akun', hash: '#tahap/master-pengguna', ikon: 'database', tahap: '2A' },
+        { label: 'Arsip & Cadangan', hash: '#tahap/arsip-backup', ikon: 'archive', tahap: '6A' }
+      ]
+    });
+  }
+
+  return grup;
+}
+
+/**
+ * Merender kerangka utama aplikasi (Sidebar responsif + Topbar + Area Konten).
+ */
+function renderKerangkaDanHalaman(rute, parameter) {
+  bersihkan(akar);
+
+  const pengguna = ambilPengguna();
+  const pengaturan = ambilPengaturanSekolah();
+  const hashSekarang = window.location.hash || '#beranda';
+
+  const lapisanDrawer = buatElemen('div', { className: 'lapisan-drawer' });
+  const sidebar = buatElemen('aside', {
+    className: 'sidebar',
+    'aria-label': 'Menu Navigasi'
+  });
+
+  function tutupDrawer() {
+    sidebar.classList.remove('terbuka');
+    lapisanDrawer.classList.remove('terbuka');
+  }
+
+  function bukaDrawer() {
+    sidebar.classList.add('terbuka');
+    lapisanDrawer.classList.add('terbuka');
+  }
+
+  lapisanDrawer.addEventListener('click', tutupDrawer);
+
+  // Kepala Sidebar (Logo + Nama Aplikasi + Nama Sekolah)
+  const kotakLogoSidebar = buatElemen('div', { className: 'logo-sidebar' });
+  if (apakahLogoDataUriAman(pengaturan.logo_data_uri)) {
+    kotakLogoSidebar.appendChild(
+      buatElemen('img', {
+        src: pengaturan.logo_data_uri,
+        alt: 'Logo'
+      })
+    );
+  } else {
+    kotakLogoSidebar.appendChild(ikonLucide('graduation-cap'));
+  }
+
+  sidebar.appendChild(
+    buatElemen('div', { className: 'kepala-sidebar' }, [
+      buatElemen('div', { className: 'merek-sidebar' }, [
+        kotakLogoSidebar,
+        buatElemen('div', { className: 'teks-merek' }, [
+          buatElemen('span', { className: 'nama-aplikasi', textContent: pengaturan.nama_aplikasi || 'E-Nilai' }),
+          buatElemen('span', { className: 'nama-sekolah-kecil', textContent: pengaturan.nama_sekolah || '' })
+        ])
+      ]),
+      buatElemen('button', {
+        type: 'button',
+        className: 'tombol tombol-halus tombol-ikon tombol-tutup-drawer',
+        'aria-label': 'Tutup menu',
+        onClick: tutupDrawer
+      }, [ikonLucide('x')])
+    ])
+  );
+
+  // Daftar Menu Sidebar
+  const navSidebar = buatElemen('nav', { className: 'navigasi-sidebar' });
+  const daftarGrup = susunGrupMenu();
+
+  for (const grup of daftarGrup) {
+    const grupEl = buatElemen('div', { className: 'grup-menu' }, [
+      buatElemen('div', { className: 'judul-grup-menu', textContent: grup.judul })
+    ]);
+
+    for (const item of grup.item) {
+      const sedangAktif = hashSekarang === item.hash;
+      const btnMenu = buatElemen('button', {
+        type: 'button',
+        className: `item-menu${sedangAktif ? ' aktif' : ''}`,
+        onClick: () => {
+          tutupDrawer();
+          navigasiKe(item.hash);
+        }
+      }, [
+        buatElemen('span', { className: 'isi-item-menu' }, [
+          ikonLucide(item.ikon),
+          buatElemen('span', { textContent: item.label })
+        ]),
+        item.tahap ? buatElemen('span', { className: 'tanda-tahap', textContent: `T${item.tahap}` }) : null
+      ]);
+      grupEl.appendChild(btnMenu);
+    }
+
+    navSidebar.appendChild(grupEl);
+  }
+  sidebar.appendChild(navSidebar);
+
+  // Pemilih Tema di Topbar
+  const panelTema = buatElemen('div', { className: 'panel-tema', hidden: true });
+
+  function isiPanelTema() {
+    bersihkan(panelTema);
+    const { tema, mode } = terapkanTemaSekarang();
+
+    panelTema.appendChild(buatElemen('p', { className: 'judul-panel-tema', textContent: 'Tema Tampilan' }));
+
+    const gridPalet = buatElemen('div', { className: 'daftar-palet-tema' });
+    for (const item of DAFTAR_TEMA) {
+      gridPalet.appendChild(
+        buatElemen('button', {
+          type: 'button',
+          className: `tombol-palet${tema === item.id ? ' aktif' : ''}`,
+          onClick: () => {
+            pilihTemaPribadi(item.id);
+            isiPanelTema();
+          }
+        }, [
+          buatElemen('span', { className: 'titik-warna-palet', style: `background-color:${item.warna};` }),
+          buatElemen('span', { textContent: item.nama })
+        ])
+      );
+    }
+    panelTema.appendChild(gridPalet);
+
+    panelTema.appendChild(
+      buatElemen('div', { className: 'baris-mode-gelap' }, [
+        buatElemen('span', { textContent: mode === 'gelap' ? 'Mode Gelap Aktif' : 'Mode Terang Aktif' }),
+        buatElemen('button', {
+          type: 'button',
+          className: 'tombol tombol-sekunder',
+          style: 'min-height:32px; padding:4px 10px; font-size:12.5px;',
+          onClick: () => {
+            pilihModePribadi(mode === 'gelap' ? 'terang' : 'gelap');
+            isiPanelTema();
+          }
+        }, [
+          ikonLucide(mode === 'gelap' ? 'sun' : 'moon'),
+          buatElemen('span', { textContent: mode === 'gelap' ? 'Terang' : 'Gelap' })
+        ])
+      ])
+    );
+
+    if (apakahPakaiPreferensiPribadi()) {
+      panelTema.appendChild(
+        buatElemen('button', {
+          type: 'button',
+          className: 'tombol tombol-halus',
+          style: 'min-height:32px; font-size:12.5px; width:100%;',
+          onClick: () => {
+            resetKeBawaanSekolah();
+            isiPanelTema();
+          }
+        }, [buatElemen('span', { textContent: 'Ikuti bawaan sekolah' })])
+      );
+    }
+    segarkanIkon(panelTema);
+  }
+  isiPanelTema();
+
+  const tombolTema = buatElemen('button', {
+    type: 'button',
+    className: 'tombol tombol-sekunder',
+    'aria-expanded': 'false',
+    'aria-label': 'Pilih tema warna dan mode gelap',
+    onClick: (e) => {
+      e.stopPropagation();
+      const akanBuka = panelTema.hidden;
+      panelTema.hidden = !akanBuka;
+      tombolTema.setAttribute('aria-expanded', String(akanBuka));
+    }
+  }, [
+    ikonLucide('palette'),
+    buatElemen('span', { textContent: 'Tema' })
+  ]);
+
+  const pembungkusTema = buatElemen('div', { className: 'pembungkus-tema' }, [
+    tombolTema,
+    panelTema
+  ]);
+
+  const peranUtamaLabel = (pengguna && pengguna.peran_asli ? pengguna.peran_asli : [])
+    .map(labelPeran)
+    .join(', ');
+
+  const judulHalaman = JUDUL_HALAMAN[rute] || (rute === 'tahap' ? 'Tahap Berikutnya' : 'Beranda');
+
+  const topbar = buatElemen('header', { className: 'topbar' }, [
+    buatElemen('div', { className: 'topbar-kiri' }, [
+      buatElemen('button', {
+        type: 'button',
+        className: 'tombol tombol-halus tombol-ikon tombol-menu-mobile',
+        'aria-label': 'Buka menu navigasi',
+        onClick: bukaDrawer
+      }, [ikonLucide('menu')]),
+      buatElemen('h2', { className: 'judul-halaman-topbar', textContent: judulHalaman })
+    ]),
+    buatElemen('div', { className: 'topbar-kanan' }, [
+      buatElemen('div', { className: 'info-pengguna-topbar' }, [
+        buatElemen('span', {
+          className: 'nama-pengguna-topbar',
+          textContent: pengguna ? pengguna.nama_lengkap : ''
+        }),
+        buatElemen('span', { 'aria-hidden': 'true', textContent: '·' }),
+        buatElemen('span', {
+          className: 'peran-pengguna-topbar',
+          textContent: peranUtamaLabel
+        })
+      ]),
+      pembungkusTema,
+      buatElemen('button', {
+        type: 'button',
+        className: 'tombol tombol-sekunder',
+        onClick: async () => {
+          await keluarAplikasi();
+          tampilkanToast('Anda telah keluar dari sistem.', 'info');
+          navigasiKe('#login');
+        }
+      }, [
+        ikonLucide('log-out'),
+        buatElemen('span', { textContent: 'Keluar' })
+      ])
+    ])
+  ]);
+
+  const kontenUtama = buatElemen('main', { className: 'konten-utama' });
+
+  if (rute === 'pengaturan') {
+    renderHalamanPengaturan(kontenUtama);
+  } else if (rute === 'ganti-password') {
+    renderHalamanGantiPassword(kontenUtama, false);
+  } else if (rute === 'tahap') {
+    renderHalamanTahapBerikutnya(kontenUtama, parameter);
+  } else {
+    renderHalamanBeranda(kontenUtama);
+  }
+
+  const areaUtama = buatElemen('div', { className: 'area-utama' }, [
+    topbar,
+    kontenUtama
+  ]);
+
+  const kerangka = buatElemen('div', { className: 'kerangka-aplikasi' }, [
+    lapisanDrawer,
+    sidebar,
+    areaUtama
+  ]);
+
+  // Tutup panel tema saat mengklik di luar panel
+  kerangka.addEventListener('click', (e) => {
+    if (!panelTema.hidden && !pembungkusTema.contains(e.target)) {
+      panelTema.hidden = true;
+      tombolTema.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  akar.appendChild(kerangka);
+  segarkanIkon(kerangka);
+}
+
+/**
+ * Merender halaman sesuai rute hash saat ini.
+ */
+function renderRuteSaatIni() {
+  const { rute, parameter } = terapkanPenjagaRute();
+
+  if (!sudahMasuk() || rute === 'login') {
+    renderHalamanLogin(akar);
+    return;
+  }
+
+  const pengguna = ambilPengguna();
+  if (pengguna && pengguna.wajib_ganti_password) {
+    renderHalamanGantiPassword(akar, true);
+    return;
+  }
+
+  renderKerangkaDanHalaman(rute, parameter);
+}
+
+/**
+ * Inisialisasi awal aplikasi.
+ */
+async function mulaiAplikasi() {
+  terapkanTemaSekarang();
+
+  inisialisasiPenanganSesiHabis((pesan) => {
+    tampilkanToast(pesan || 'Sesi berakhir. Silakan masuk kembali.', 'bahaya');
+    navigasiKe('#login');
+  });
+
+  try {
+    await muatPengaturanPublik();
+  } catch {
+    // Jika server tidak terjangkau saat awal, tetap tampilkan halaman login dengan setelan standar
+  }
+
+  window.addEventListener('hashchange', renderRuteSaatIni);
+  berlanggananAuth(() => {
+    // Segarkan shell hanya bila pengguna sudah masuk dan berada di halaman berkerangka
+    if (sudahMasuk() && window.location.hash !== '#login') {
+      renderRuteSaatIni();
+    }
+  });
+
+  renderRuteSaatIni();
+}
+
+mulaiAplikasi();
