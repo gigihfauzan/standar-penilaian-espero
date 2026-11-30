@@ -36,6 +36,7 @@ import {
 } from './ui.js';
 import { renderHalamanBeranda } from './pages/beranda.js';
 import { renderHalamanGantiPassword } from './pages/ganti-password.js';
+import { renderHalamanKegiatan } from './pages/kegiatan.js';
 import { renderHalamanLogin } from './pages/login.js';
 import { renderHalamanMaster } from './pages/master.js';
 import { renderHalamanPengaturan } from './pages/pengaturan.js';
@@ -49,7 +50,8 @@ const JUDUL_HALAMAN = {
   pengaturan: 'Pengaturan Sekolah',
   'ganti-password': 'Ganti Kata Sandi',
   master: 'Data Master Dasar',
-  siswa: 'Data Siswa & Naik Kelas'
+  siswa: 'Data Siswa & Naik Kelas',
+  kegiatan: 'Kegiatan Penilaian'
 };
 
 const JUDUL_SUB_MASTER = {
@@ -65,6 +67,12 @@ const JUDUL_SUB_SISWA = {
   daftar: 'Daftar Siswa & Rombel',
   impor: 'Impor Excel Siswa',
   'naik-kelas': 'Wizard Naik Kelas'
+};
+
+const JUDUL_SUB_KEGIATAN = {
+  panel: 'Panel Standar Penilaian',
+  daftar: 'Kegiatan Penilaian',
+  peserta: 'Peserta Kegiatan'
 };
 
 /**
@@ -83,19 +91,26 @@ function susunGrupMenu() {
   ];
 
   if (punyaPeran('guru')) {
+    const itemGuru = [];
+    if (!punyaPeran('standar_penilaian')) {
+      itemGuru.push({ label: 'Jadwal Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check', aktif: true });
+    }
+    itemGuru.push(
+      { label: 'Input Nilai', hash: '#tahap/input-nilai', ikon: 'edit-3', tahap: '3B' },
+      { label: 'Impor Excel Guru', hash: '#tahap/impor-nilai', ikon: 'file-spreadsheet', tahap: '3B' },
+      { label: 'Kelas Perwalian', hash: '#tahap/nilai-perwalian', ikon: 'users', tahap: '4' }
+    );
     grup.push({
       judul: 'Mengajar & Perwalian',
-      item: [
-        { label: 'Input Nilai', hash: '#tahap/input-nilai', ikon: 'edit-3', tahap: '3B' },
-        { label: 'Impor Excel Guru', hash: '#tahap/impor-nilai', ikon: 'file-spreadsheet', tahap: '3B' },
-        { label: 'Kelas Perwalian', hash: '#tahap/nilai-perwalian', ikon: 'users', tahap: '4' }
-      ]
+      item: itemGuru
     });
   }
 
   if (punyaPeran('standar_penilaian')) {
     const itemStandar = [
-      { label: 'Kegiatan Penilaian', hash: '#tahap/kegiatan', ikon: 'calendar-check', tahap: '3A' },
+      { label: 'Panel Standar Penilaian', hash: '#kegiatan/panel', ikon: 'clipboard-check', aktif: true },
+      { label: 'Kegiatan Penilaian', hash: '#kegiatan/daftar', ikon: 'calendar-check', aktif: true },
+      { label: 'Peserta Kegiatan', hash: '#kegiatan/peserta', ikon: 'users', aktif: true },
       { label: 'Pantau Progres', hash: '#tahap/progres', ikon: 'bar-chart-2', tahap: '3B' },
       { label: 'Rekap & Laporan', hash: '#tahap/laporan', ikon: 'file-text', tahap: '5A' }
     ];
@@ -114,12 +129,17 @@ function susunGrupMenu() {
   }
 
   if (punyaPeran('kepsek')) {
+    const itemKepsek = [];
+    if (!punyaPeran('standar_penilaian')) {
+      itemKepsek.push({ label: 'Jadwal Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check', aktif: true });
+    }
+    itemKepsek.push(
+      { label: 'Lembar Kelas & Paralel', hash: '#tahap/pemantauan-nilai', ikon: 'eye', tahap: '4' },
+      { label: 'Grafik & Rekap', hash: '#tahap/grafik-rekap', ikon: 'line-chart', tahap: '4' }
+    );
     grup.push({
       judul: 'Kepala Sekolah',
-      item: [
-        { label: 'Lembar Kelas & Paralel', hash: '#tahap/pemantauan-nilai', ikon: 'eye', tahap: '4' },
-        { label: 'Grafik & Rekap', hash: '#tahap/grafik-rekap', ikon: 'line-chart', tahap: '4' }
-      ]
+      item: itemKepsek
     });
   }
 
@@ -213,7 +233,7 @@ function renderKerangkaDanHalaman(rute, parameter) {
     ]);
 
     for (const item of grup.item) {
-      const sedangAktif = hashSekarang === item.hash;
+      const sedangAktif = hashSekarang === item.hash || (item.hash === '#kegiatan/peserta' && hashSekarang.startsWith('#kegiatan/peserta/'));
       const btnMenu = buatElemen('button', {
         type: 'button',
         className: `item-menu${sedangAktif ? ' aktif' : ''}`,
@@ -327,11 +347,14 @@ function renderKerangkaDanHalaman(rute, parameter) {
     .map(labelPeran)
     .join(', ');
 
+  const subKeyKegiatan = String(parameter || '').split('/')[0].toLowerCase();
   const judulHalaman = rute === 'master'
     ? (JUDUL_SUB_MASTER[String(parameter || '').toLowerCase()] || 'Data Master Dasar')
     : rute === 'siswa'
       ? (JUDUL_SUB_SISWA[String(parameter || '').toLowerCase()] || 'Data Siswa & Naik Kelas')
-      : (JUDUL_HALAMAN[rute] || (rute === 'tahap' ? 'Tahap Berikutnya' : 'Beranda'));
+      : rute === 'kegiatan'
+        ? (JUDUL_SUB_KEGIATAN[subKeyKegiatan] || 'Kegiatan Penilaian')
+        : (JUDUL_HALAMAN[rute] || (rute === 'tahap' ? 'Tahap Berikutnya' : 'Beranda'));
 
   const topbar = buatElemen('header', { className: 'topbar' }, [
     buatElemen('div', { className: 'topbar-kiri' }, [
@@ -381,6 +404,8 @@ function renderKerangkaDanHalaman(rute, parameter) {
     renderHalamanMaster(kontenUtama, parameter);
   } else if (rute === 'siswa') {
     renderHalamanSiswa(kontenUtama, parameter);
+  } else if (rute === 'kegiatan') {
+    renderHalamanKegiatan(kontenUtama, parameter);
   } else if (rute === 'tahap') {
     renderHalamanTahapBerikutnya(kontenUtama, parameter);
   } else {

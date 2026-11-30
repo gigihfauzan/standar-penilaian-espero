@@ -1591,3 +1591,192 @@ textarea.kontrol-input {
   color: var(--teks-redup);
 }
 
+/* =========================================================
+   Tahap 3A: Kegiatan Penilaian, KKTP & Peserta Kegiatan
+   ========================================================= */
+.grid-kartu-kegiatan {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.kartu-kegiatan {
+  background-color: var(--bg-permukaan);
+  border: 1px solid var(--border-halus);
+  border-radius: var(--radius-sedang);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kepala-kartu-kegiatan {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.status-kegiatan {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.status-kegiatan-dibuka {
+  color: var(--sukses);
+}
+
+.status-kegiatan-dikunci {
+  color: var(--peringatan);
+}
+
+.status-kegiatan-draft {
+  color: var(--teks-redup);
+}
+
+.status-kegiatan-diarsipkan {
+  color: var(--teks-sekunder);
+}
+
+.rincian-kartu-kegiatan {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border-halus);
+  border-bottom: 1px solid var(--border-halus);
+  font-size: 13px;
+}
+
+.item-rincian-kegiatan {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.label-rincian-kegiatan {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--teks-redup);
+}
+
+.nilai-rincian-kegiatan {
+  color: var(--teks-utama);
+  font-weight: 500;
+}
+
+.catatan-izin-input {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--teks-sekunder);
+  line-height: 1.45;
+}
+
+.aksi-kartu-kegiatan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.kotak-opsi-centang {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-halus);
+  border-radius: var(--radius-kecil);
+  background-color: var(--bg-permukaan-halus);
+  cursor: pointer;
+}
+
+.kotak-opsi-centang input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: var(--aksen);
+  flex-shrink: 0;
+}
+
+.kotak-opsi-centang-teks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kotak-opsi-centang-teks strong {
+  font-size: 13.5px;
+  color: var(--teks-utama);
+}
+
+.kotak-opsi-centang-teks span {
+  font-size: 12px;
+  color: var(--teks-sekunder);
+}
+
+.baris-samakan-kktp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-halus);
+  border-radius: var(--radius-kecil);
+  background-color: var(--bg-permukaan-halus);
+  margin-bottom: 10px;
+}
+
+.grup-tingkat-kktp {
+  margin-top: 12px;
+}
+
+.judul-tingkat-kktp {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--teks-utama);
+}
+
+.tabel-data tr.baris-perubahan-peserta {
+  background-color: var(--aksen-lembut);
+}
+
+.daftar-ringkas-aktivitas {
+  display: flex;
+  flex-direction: column;
+}
+
+.baris-ringkas-aktivitas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-halus);
+}
+
+.baris-ringkas-aktivitas:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+@media (max-width: 1024px) {
+  .grid-kartu-kegiatan {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .rincian-kartu-kegiatan {
+    grid-template-columns: 1fr;
+  }
+}

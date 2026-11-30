@@ -238,8 +238,8 @@ async function muatAtauInisialisasiDbDemo() {
     });
   }
 
-  // Tingkat 7 & 8 di TA 2026/2027 diberi contoh slot termasuk Seni & Prakarya
-  for (const tg26 of ['7', '8']) {
+  // Tingkat 7, 8 & 9 di TA 2026/2027 diberi contoh slot termasuk Seni & Prakarya
+  for (const tg26 of ['7', '8', '9']) {
     const contohAwal26 = [CONTOH_11_SLOT_DEMO[2], CONTOH_11_SLOT_DEMO[3], CONTOH_11_SLOT_DEMO[9]];
     contohAwal26.forEach((c, idx) => {
       const idSlot = `SLT_26_${tg26}_${c.kode}`;
@@ -270,6 +270,7 @@ async function muatAtauInisialisasiDbDemo() {
   ];
 
   const seedSiswaDanRiwayat = buatSeedSiswaDemo();
+  const seedKegiatan = buatSeedKegiatanDemo();
 
   const db = {
     pengaturan: { ...PENGATURAN_AWAL_DEMO },
@@ -281,7 +282,9 @@ async function muatAtauInisialisasiDbDemo() {
     penugasan,
     siswa: seedSiswaDanRiwayat.siswa,
     riwayat_kelas: seedSiswaDanRiwayat.riwayat_kelas,
-    kegiatan: [],
+    kegiatan: seedKegiatan.kegiatan,
+    kktp_mapel: seedKegiatan.kktp_mapel,
+    status_siswa_kegiatan: seedKegiatan.status_siswa_kegiatan,
     nilai: [],
     sesi: {},
     gagal_login: {},
@@ -289,6 +292,67 @@ async function muatAtauInisialisasiDbDemo() {
   };
   localStorage.setItem(KUNCI_DB_DEMO, JSON.stringify(db));
   return db;
+}
+
+function buatSeedKegiatanDemo() {
+  const hariIni = new Date().toISOString().slice(0, 10);
+  const tahunIni = hariIni.slice(0, 4);
+  return {
+    kegiatan: [
+      {
+        id_kegiatan: 'KEG_DEMO_ASLM_1',
+        id_ta: 'TA_2026_2027',
+        jenis: 'ASLM',
+        nama: 'ASLM Semester 1 2026/2027',
+        semester: '1',
+        status: 'dibuka',
+        tingkat_peserta: ['7', '8', '9'],
+        tanggal_buka: `${tahunIni}-01-01`,
+        tanggal_tutup: `${Number(tahunIni) + 1}-12-31`,
+        tanggal_dokumen: hariIni,
+        mode_kktp: 'sekolah',
+        kktp_sekolah: 75,
+        tampil_kktp: true,
+        dipublikasikan: false,
+        publikasi_buka: '',
+        publikasi_tutup: '',
+        tampil_peringkat_siswa: true,
+        tampil_pembanding_siswa: true,
+        dikunci_pada: '',
+        alasan_buka: ''
+      },
+      {
+        id_kegiatan: 'KEG_DEMO_ASAS_1',
+        id_ta: 'TA_2026_2027',
+        jenis: 'ASAS',
+        nama: 'ASAS Semester 1 2026/2027',
+        semester: '1',
+        status: 'draft',
+        tingkat_peserta: ['7', '8', '9'],
+        tanggal_buka: `${tahunIni}-12-01`,
+        tanggal_tutup: `${tahunIni}-12-15`,
+        tanggal_dokumen: `${tahunIni}-12-20`,
+        mode_kktp: 'per_mapel',
+        kktp_sekolah: 75,
+        tampil_kktp: true,
+        dipublikasikan: false,
+        publikasi_buka: '',
+        publikasi_tutup: '',
+        tampil_peringkat_siswa: false,
+        tampil_pembanding_siswa: true,
+        dikunci_pada: '',
+        alasan_buka: ''
+      }
+    ],
+    kktp_mapel: [
+      { id_kegiatan: 'KEG_DEMO_ASAS_1', id_slot: 'SLT_26_7_IND', kktp: 78 },
+      { id_kegiatan: 'KEG_DEMO_ASAS_1', id_slot: 'SLT_26_7_MTK', kktp: 72 },
+      { id_kegiatan: 'KEG_DEMO_ASAS_1', id_slot: 'SLT_26_7_SBK', kktp: 76 }
+    ],
+    status_siswa_kegiatan: [
+      { id_kegiatan: 'KEG_DEMO_ASLM_1', id_siswa: 'SIS_DEMO_7_2', status: 'susulan' }
+    ]
+  };
 }
 
 function buatSeedSiswaDemo() {
@@ -465,8 +529,19 @@ function pastikanMigrasiDbDemo(db) {
     db.riwayat_kelas = [];
     berubah = true;
   }
-  if (!Array.isArray(db.kegiatan)) {
-    db.kegiatan = [];
+  if (!Array.isArray(db.kegiatan) || db.kegiatan.length === 0) {
+    const seedKeg = buatSeedKegiatanDemo();
+    db.kegiatan = seedKeg.kegiatan;
+    if (!Array.isArray(db.kktp_mapel)) db.kktp_mapel = seedKeg.kktp_mapel;
+    if (!Array.isArray(db.status_siswa_kegiatan)) db.status_siswa_kegiatan = seedKeg.status_siswa_kegiatan;
+    berubah = true;
+  }
+  if (!Array.isArray(db.kktp_mapel)) {
+    db.kktp_mapel = [];
+    berubah = true;
+  }
+  if (!Array.isArray(db.status_siswa_kegiatan)) {
+    db.status_siswa_kegiatan = [];
     berubah = true;
   }
   if (!Array.isArray(db.nilai)) {
@@ -1972,6 +2047,496 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
     simpanDbDemo(db);
     const listBatch = await prosesDemoBackend('ambilRiwayatBatchNaikKelas', token, {});
     return balasanSukses({ id_batch: idBatch, riwayat_batch: listBatch.data.daftar });
+  }
+
+  /* ========================================================================
+     TAHAP 3A: KEGIATAN PENILAIAN, KKTP, PESERTA & PANEL STANDAR PENILAIAN
+     ======================================================================== */
+
+  const hariIniJakartaDemo = () => {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+    } catch {
+      return new Date().toISOString().slice(0, 10);
+    }
+  };
+
+  const normalisasiKegDemo = (k) => {
+    const tp = Array.isArray(k.tingkat_peserta)
+      ? k.tingkat_peserta.filter((t) => ['7', '8', '9'].includes(String(t)))
+      : String(k.tingkat_peserta || '7,8,9').split(',').map((t) => t.trim()).filter((t) => ['7', '8', '9'].includes(t));
+    const tingkatUnik = ['7', '8', '9'].filter((t) => tp.includes(t));
+    return {
+      id_kegiatan: String(k.id_kegiatan || ''),
+      id_ta: String(k.id_ta || ''),
+      jenis: String(k.jenis || ''),
+      nama: String(k.nama || ''),
+      semester: String(k.semester || '1') === '2' ? '2' : '1',
+      status: ['draft', 'dibuka', 'dikunci', 'diarsipkan'].includes(String(k.status || '').toLowerCase())
+        ? String(k.status).toLowerCase()
+        : 'draft',
+      tingkat_peserta: tingkatUnik.length > 0 ? tingkatUnik : ['7', '8', '9'],
+      tanggal_buka: String(k.tanggal_buka || ''),
+      tanggal_tutup: String(k.tanggal_tutup || ''),
+      tanggal_dokumen: String(k.tanggal_dokumen || ''),
+      mode_kktp: k.mode_kktp === 'per_mapel' ? 'per_mapel' : 'sekolah',
+      kktp_sekolah: Number.isFinite(Number(k.kktp_sekolah)) ? Number(k.kktp_sekolah) : 75,
+      tampil_kktp: k.tampil_kktp === undefined ? true : Boolean(k.tampil_kktp),
+      dipublikasikan: Boolean(k.dipublikasikan),
+      publikasi_buka: String(k.publikasi_buka || ''),
+      publikasi_tutup: String(k.publikasi_tutup || ''),
+      tampil_peringkat_siswa: Boolean(k.tampil_peringkat_siswa),
+      tampil_pembanding_siswa: Boolean(k.tampil_pembanding_siswa),
+      dikunci_pada: String(k.dikunci_pada || ''),
+      alasan_buka: String(k.alasan_buka || '')
+    };
+  };
+
+  const cekInputDiizinkanDemo = (keg) => {
+    if (!punyaAkses(['guru'])) {
+      return {
+        diizinkan: false,
+        kode: 'PERAN_TIDAK_BERHAK',
+        pesan: 'Akun Anda tidak memiliki peran Guru atau Pengelola Penilaian untuk mengisi nilai.',
+        mode: 'hanya_lihat'
+      };
+    }
+    if (keg.status === 'draft') {
+      return { diizinkan: false, kode: 'KEGIATAN_DRAFT', pesan: 'Kegiatan masih berstatus Draft. Nilai belum dapat diisi sebelum kegiatan dibuka.', mode: 'tertutup' };
+    }
+    if (keg.status === 'dikunci') {
+      return { diizinkan: false, kode: 'KEGIATAN_DIKUNCI', pesan: 'Kegiatan telah dikunci. Pengisian atau perubahan nilai ditutup untuk semua peran sampai dibuka kembali.', mode: 'dikunci' };
+    }
+    if (keg.status === 'diarsipkan') {
+      return { diizinkan: false, kode: 'KEGIATAN_DIARSIPKAN', pesan: 'Kegiatan sudah diarsipkan dan bersifat hanya-lihat.', mode: 'diarsipkan' };
+    }
+    if (punyaAkses(['standar_penilaian'])) {
+      return { diizinkan: true, kode: 'OK_PENGELOLA', pesan: 'Input nilai diizinkan (Standar Penilaian/Admin tidak dibatasi jadwal tanggal selama kegiatan dibuka).', mode: 'pengelola' };
+    }
+    const hariIni = hariIniJakartaDemo();
+    if (keg.tanggal_buka && hariIni < keg.tanggal_buka) {
+      return { diizinkan: false, kode: 'BELUM_BUKA', pesan: `Jadwal input nilai guru baru dibuka pada tanggal ${keg.tanggal_buka} pukul 00:00 WIB.`, mode: 'menunggu_jadwal' };
+    }
+    if (keg.tanggal_tutup && hariIni > keg.tanggal_tutup) {
+      return { diizinkan: false, kode: 'SUDAH_TUTUP', pesan: `Jendela input nilai guru sudah ditutup setelah tanggal ${keg.tanggal_tutup} pukul 23:59 WIB.`, mode: 'lewat_jadwal' };
+    }
+    return { diizinkan: true, kode: 'OK_GURU', pesan: 'Input nilai dibuka untuk guru dalam jendela jadwal yang berlaku.', mode: 'guru' };
+  };
+
+  const ambilPetaKktpDemo = (keg) => {
+    const manual = {};
+    for (const row of db.kktp_mapel || []) {
+      if (row.id_kegiatan === keg.id_kegiatan) manual[row.id_slot] = Number(row.kktp);
+    }
+    const peta_slot = {};
+    for (const sl of db.mapel_slot || []) {
+      if (sl.id_ta === keg.id_ta && sl.aktif && keg.tingkat_peserta.includes(String(sl.tingkat))) {
+        peta_slot[sl.id_slot] = (keg.mode_kktp === 'per_mapel' && manual[sl.id_slot] !== undefined)
+          ? manual[sl.id_slot]
+          : keg.kktp_sekolah;
+      }
+    }
+    return { mode_kktp: keg.mode_kktp, kktp_sekolah: keg.kktp_sekolah, tampil_kktp: keg.tampil_kktp, peta_slot };
+  };
+
+  const hitungPesertaEfektifDemo = (keg) => {
+    const tingkatSet = new Set(keg.tingkat_peserta);
+    const kelasTarget = (db.kelas || []).filter((k) => k.id_ta === keg.id_ta && tingkatSet.has(String(k.tingkat)));
+    const petaKelas = Object.fromEntries(kelasTarget.map((k) => [k.id_kelas, k]));
+    const kelasSiswaTa = {};
+    for (const rw of db.riwayat_kelas || []) {
+      if (rw.id_ta === keg.id_ta && petaKelas[rw.id_kelas]) {
+        kelasSiswaTa[rw.id_siswa] = petaKelas[rw.id_kelas];
+      }
+    }
+    const petaManual = {};
+    for (const mn of db.status_siswa_kegiatan || []) {
+      if (mn.id_kegiatan === keg.id_kegiatan && ['ikut', 'susulan', 'tidak_terdaftar'].includes(mn.status)) {
+        petaManual[mn.id_siswa] = mn.status;
+      }
+    }
+    let tglDikunci = '';
+    if (keg.status === 'dikunci' || keg.status === 'diarsipkan') {
+      tglDikunci = keg.dikunci_pada ? String(keg.dikunci_pada).slice(0, 10) : (keg.tanggal_tutup || '');
+    }
+
+    const daftar = [];
+    const ringkasan = { total: 0, ikut: 0, susulan: 0, tidak_terdaftar: 0, manual: 0 };
+
+    for (const s of db.siswa || []) {
+      const kls = kelasSiswaTa[s.id_siswa];
+      if (!kls) continue;
+      const stSiswa = s.status || 'aktif';
+      const tglMasuk = s.tanggal_masuk || '';
+      const tglKeluar = s.tanggal_keluar || '';
+
+      let statusBawaan = 'ikut';
+      let alasanBawaan = 'Siswa aktif pada tingkat peserta';
+
+      if (stSiswa === 'keluar' || stSiswa === 'lulus') {
+        if (!tglKeluar || !keg.tanggal_buka || tglKeluar < keg.tanggal_buka) {
+          statusBawaan = 'tidak_terdaftar';
+          alasanBawaan = stSiswa === 'lulus'
+            ? 'Siswa sudah berstatus lulus sebelum kegiatan dibuka'
+            : `Siswa keluar sebelum kegiatan dibuka (${tglKeluar || 'tanpa tanggal keluar'})`;
+        } else if (tglDikunci && tglMasuk && tglMasuk > tglDikunci) {
+          statusBawaan = 'tidak_terdaftar';
+          alasanBawaan = `Siswa masuk setelah kegiatan dikunci (${tglDikunci})`;
+        } else {
+          statusBawaan = 'ikut';
+          alasanBawaan = `Siswa masih aktif saat kegiatan dibuka (keluar ${tglKeluar})`;
+        }
+      } else if (tglDikunci && tglMasuk && tglMasuk > tglDikunci) {
+        statusBawaan = 'tidak_terdaftar';
+        alasanBawaan = `Siswa masuk setelah kegiatan dikunci (${tglDikunci})`;
+      } else if (tglMasuk && keg.tanggal_buka && tglMasuk > keg.tanggal_buka) {
+        statusBawaan = 'ikut';
+        alasanBawaan = `Siswa masuk saat kegiatan masih dibuka (${tglMasuk})`;
+      }
+
+      const statusManual = petaManual[s.id_siswa] || '';
+      const statusEfektif = statusManual || statusBawaan;
+      ringkasan.total += 1;
+      if (statusEfektif === 'ikut') ringkasan.ikut += 1;
+      else if (statusEfektif === 'susulan') ringkasan.susulan += 1;
+      else ringkasan.tidak_terdaftar += 1;
+      if (statusManual) ringkasan.manual += 1;
+
+      daftar.push({
+        id_siswa: s.id_siswa,
+        nisn: s.nisn || '',
+        nis: s.nis || '',
+        nama: s.nama || '',
+        jenis_kelamin: s.jenis_kelamin || '',
+        id_kelas: kls.id_kelas,
+        nama_kelas: kls.nama_kelas,
+        tingkat: kls.tingkat,
+        id_varian_pilihan: s.id_varian_pilihan || '',
+        status_siswa: stSiswa,
+        tanggal_masuk: tglMasuk,
+        tanggal_keluar: tglKeluar,
+        status_bawaan: statusBawaan,
+        alasan_bawaan: alasanBawaan,
+        status_manual: statusManual,
+        status_efektif: statusEfektif,
+        sumber_status: statusManual ? 'manual' : 'otomatis'
+      });
+    }
+
+    daftar.sort((a, b) => a.nama_kelas.localeCompare(b.nama_kelas) || a.nama.localeCompare(b.nama));
+    return {
+      kegiatan: keg,
+      kelas: [...kelasTarget].sort((a, b) => a.nama_kelas.localeCompare(b.nama_kelas)),
+      daftar,
+      ringkasan
+    };
+  };
+
+  const susunSlotPerTingkatDemo = (idTa) => {
+    const peta = { '7': [], '8': [], '9': [] };
+    for (const s of db.mapel_slot || []) {
+      if (s.id_ta === idTa && s.aktif && peta[s.tingkat]) {
+        peta[s.tingkat].push({
+          id_slot: s.id_slot,
+          tingkat: s.tingkat,
+          kode: s.kode,
+          nama: s.nama,
+          singkatan: s.singkatan || s.nama,
+          urutan: Number(s.urutan) || 0
+        });
+      }
+    }
+    ['7', '8', '9'].forEach((t) => peta[t].sort((a, b) => a.urutan - b.urutan));
+    return peta;
+  };
+
+  if (aksi === 'ambilPanelStandarPenilaian') {
+    if (!punyaAkses(['admin', 'standar_penilaian'])) return balasanError('AKSES_DITOLAK', 'Hanya Standar Penilaian dan Admin yang dapat membuka Panel Standar Penilaian.');
+    const taAktif = (db.tahun_ajaran || []).find((t) => t.aktif) || (db.tahun_ajaran || [])[0] || null;
+    const idTa = String(data.id_ta || (taAktif ? taAktif.id_ta : '')).trim();
+    const semuaKeg = (db.kegiatan || []).map(normalisasiKegDemo).filter((k) => !idTa || k.id_ta === idTa);
+    const ringkasan_status = { total: semuaKeg.length, dibuka: 0, draft: 0, dikunci: 0, diarsipkan: 0 };
+    const kegiatan = [];
+    for (const k of semuaKeg) {
+      if (ringkasan_status[k.status] !== undefined) ringkasan_status[k.status] += 1;
+      const pInfo = hitungPesertaEfektifDemo(k);
+      const kInfo = ambilPetaKktpDemo(k);
+      kegiatan.push({
+        ...k,
+        peta_kktp_slot: kInfo.peta_slot,
+        ringkasan_peserta: pInfo.ringkasan,
+        izin_input_saat_ini: cekInputDiizinkanDemo(k)
+      });
+    }
+    kegiatan.reverse();
+    const jumlah_siswa_aktif = (db.siswa || []).filter((s) => (s.status || 'aktif') === 'aktif').length;
+    return balasanSukses({
+      id_ta: idTa,
+      tahun_ajaran_aktif: taAktif,
+      tahun_ajaran: db.tahun_ajaran || [],
+      jumlah_siswa_aktif,
+      ringkasan_status,
+      kegiatan
+    });
+  }
+
+  if (aksi === 'ambilDaftarKegiatan') {
+    if (!punyaAkses(['admin', 'standar_penilaian', 'guru', 'kepsek'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const taAktif = (db.tahun_ajaran || []).find((t) => t.aktif) || (db.tahun_ajaran || [])[0] || null;
+    const idTa = String(data.id_ta || (taAktif ? taAktif.id_ta : '')).trim();
+    const boleh_kelola = punyaAkses(['standar_penilaian']);
+
+    const daftar = (db.kegiatan || [])
+      .map(normalisasiKegDemo)
+      .filter((k) => (!idTa || k.id_ta === idTa) && (boleh_kelola || k.status !== 'draft'))
+      .map((k) => {
+        const pInfo = hitungPesertaEfektifDemo(k);
+        const kInfo = ambilPetaKktpDemo(k);
+        return {
+          ...k,
+          peta_kktp_slot: kInfo.peta_slot,
+          ringkasan_peserta: pInfo.ringkasan,
+          izin_input_saat_ini: cekInputDiizinkanDemo(k)
+        };
+      })
+      .reverse();
+
+    const daftarJenis = String(db.pengaturan.jenis_kegiatan || 'ASLM,ASAS,ASAT,Lainnya')
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean);
+
+    return balasanSukses({
+      id_ta: idTa,
+      tahun_ajaran: db.tahun_ajaran || [],
+      boleh_kelola,
+      pengaturan_kegiatan: {
+        daftar_jenis: daftarJenis.length > 0 ? daftarJenis : ['ASLM', 'ASAS', 'ASAT', 'Lainnya'],
+        kktp_sekolah_default: parseInt(db.pengaturan.kktp_sekolah_default || '75', 10) || 75
+      },
+      slot_per_tingkat: susunSlotPerTingkatDemo(idTa),
+      daftar
+    });
+  }
+
+  if (aksi === 'simpanKegiatan') {
+    if (!punyaAkses(['admin', 'standar_penilaian'])) return balasanError('AKSES_DITOLAK', 'Hanya Standar Penilaian dan Admin yang dapat mengelola kegiatan.');
+    const idKegiatan = String(data.id_kegiatan || '').trim();
+    const taAktif = (db.tahun_ajaran || []).find((t) => t.aktif) || (db.tahun_ajaran || [])[0] || null;
+    const idTa = String(data.id_ta || (taAktif ? taAktif.id_ta : '')).trim();
+    const jenis = String(data.jenis || '').trim();
+    const nama = String(data.nama || '').trim();
+    const semester = String(data.semester || '1').trim() === '2' ? '2' : '1';
+    const tingkatArr = ['7', '8', '9'].filter((t) => Array.isArray(data.tingkat_peserta) && data.tingkat_peserta.map(String).includes(t));
+    const tanggal_buka = String(data.tanggal_buka || '').trim();
+    const tanggal_tutup = String(data.tanggal_tutup || '').trim();
+    const tanggal_dokumen = String(data.tanggal_dokumen || tanggal_tutup).trim();
+    const mode_kktp = data.mode_kktp === 'per_mapel' ? 'per_mapel' : 'sekolah';
+    const kktp_sekolah = Number(data.kktp_sekolah);
+    const tampil_kktp = data.tampil_kktp === undefined ? true : Boolean(data.tampil_kktp);
+    const dipublikasikan = Boolean(data.dipublikasikan);
+    const publikasi_buka = String(data.publikasi_buka || '').trim();
+    const publikasi_tutup = String(data.publikasi_tutup || '').trim();
+    const tampil_peringkat_siswa = Boolean(data.tampil_peringkat_siswa);
+    const tampil_pembanding_siswa = Boolean(data.tampil_pembanding_siswa);
+    const kktp_mapel = data.kktp_mapel && typeof data.kktp_mapel === 'object' ? data.kktp_mapel : {};
+
+    if (!idTa || !jenis || !nama) return balasanError('VALIDASI_GAGAL', 'Tahun ajaran, jenis, dan nama kegiatan wajib diisi.');
+    if (tingkatArr.length === 0) return balasanError('TINGKAT_WAJIB', 'Pilih minimal satu tingkat peserta.');
+    if (!tanggal_buka || !tanggal_tutup || tanggal_buka > tanggal_tutup) return balasanError('JADWAL_SALAH', 'Tanggal buka dan tutup input wajib diisi dan valid.');
+    if (publikasi_buka && publikasi_tutup && publikasi_buka > publikasi_tutup) return balasanError('JADWAL_PUBLIKASI_SALAH', 'Tanggal publikasi buka tidak boleh melebihi tanggal tutup.');
+    if (!Number.isInteger(kktp_sekolah) || kktp_sekolah < 0 || kktp_sekolah > 100) return balasanError('KKTP_SALAH', 'KKTP sekolah harus bilangan bulat 0–100.');
+
+    const idxAda = (db.kegiatan || []).findIndex((k) => k.id_kegiatan === idKegiatan);
+    let idTarget = idKegiatan;
+    if (idxAda !== -1) {
+      if (db.kegiatan[idxAda].status === 'diarsipkan') return balasanError('KEGIATAN_DIARSIPKAN', 'Kegiatan arsip tidak dapat diubah.');
+      db.kegiatan[idxAda] = {
+        ...db.kegiatan[idxAda],
+        id_ta: idTa,
+        jenis,
+        nama,
+        semester,
+        tingkat_peserta: tingkatArr,
+        tanggal_buka,
+        tanggal_tutup,
+        tanggal_dokumen,
+        mode_kktp,
+        kktp_sekolah,
+        tampil_kktp,
+        dipublikasikan,
+        publikasi_buka,
+        publikasi_tutup,
+        tampil_peringkat_siswa,
+        tampil_pembanding_siswa
+      };
+    } else {
+      idTarget = buatIdDemo('KEG');
+      db.kegiatan.push({
+        id_kegiatan: idTarget,
+        id_ta: idTa,
+        jenis,
+        nama,
+        semester,
+        status: 'draft',
+        tingkat_peserta: tingkatArr,
+        tanggal_buka,
+        tanggal_tutup,
+        tanggal_dokumen,
+        mode_kktp,
+        kktp_sekolah,
+        tampil_kktp,
+        dipublikasikan,
+        publikasi_buka,
+        publikasi_tutup,
+        tampil_peringkat_siswa,
+        tampil_pembanding_siswa,
+        dikunci_pada: '',
+        alasan_buka: ''
+      });
+    }
+
+    db.kktp_mapel = (db.kktp_mapel || []).filter((r) => r.id_kegiatan !== idTarget);
+    if (mode_kktp === 'per_mapel') {
+      for (const sl of db.mapel_slot || []) {
+        if (sl.id_ta === idTa && sl.aktif && tingkatArr.includes(String(sl.tingkat))) {
+          const val = kktp_mapel[sl.id_slot] !== undefined ? Number(kktp_mapel[sl.id_slot]) : kktp_sekolah;
+          if (!Number.isInteger(val) || val < 0 || val > 100) {
+            return balasanError('KKTP_MAPEL_SALAH', `KKTP mapel ${sl.nama} (Kelas ${sl.tingkat}) harus bilangan bulat 0–100.`);
+          }
+          db.kktp_mapel.push({ id_kegiatan: idTarget, id_slot: sl.id_slot, kktp: val });
+        }
+      }
+    }
+
+    // Tambahkan jenis baru ke pengaturan.jenis_kegiatan
+    const jenisList = String(db.pengaturan.jenis_kegiatan || '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (!jenisList.some((x) => x.toLowerCase() === jenis.toLowerCase())) {
+      jenisList.push(jenis);
+      db.pengaturan.jenis_kegiatan = jenisList.join(',');
+    }
+
+    db.log.push({ waktu: new Date().toISOString().replace('T', ' ').slice(0, 19), id_pengguna: sesi.id_pengguna, aksi: idxAda !== -1 ? 'UBAH_KEGIATAN' : 'TAMBAH_KEGIATAN', rincian: nama });
+    simpanDbDemo(db);
+    const resList = await prosesDemoBackend('ambilDaftarKegiatan', token, { id_ta: idTa });
+    resList.data.id_kegiatan_tersimpan = idTarget;
+    return resList;
+  }
+
+  if (aksi === 'duplikatKegiatan') {
+    if (!punyaAkses(['admin', 'standar_penilaian'])) return balasanError('AKSES_DITOLAK', 'Hanya Standar Penilaian dan Admin yang dapat menduplikasi kegiatan.');
+    const sumber = (db.kegiatan || []).find((k) => k.id_kegiatan === String(data.id_kegiatan_sumber || '').trim());
+    if (!sumber) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan sumber tidak ditemukan.');
+    const idTaTujuan = String(data.id_ta_tujuan || sumber.id_ta).trim();
+    const namaBaru = String(data.nama_baru || `${sumber.nama} (Salinan)`).trim();
+    if (!namaBaru) return balasanError('NAMA_WAJIB', 'Nama kegiatan salinan wajib diisi.');
+    const idBaru = buatIdDemo('KEG');
+    const normSumber = normalisasiKegDemo(sumber);
+    db.kegiatan.push({
+      ...normSumber,
+      id_kegiatan: idBaru,
+      id_ta: idTaTujuan,
+      nama: namaBaru,
+      status: 'draft',
+      dipublikasikan: false,
+      publikasi_buka: '',
+      publikasi_tutup: '',
+      dikunci_pada: '',
+      alasan_buka: ''
+    });
+    if (normSumber.mode_kktp === 'per_mapel') {
+      const kktpSumber = (db.kktp_mapel || []).filter((r) => r.id_kegiatan === normSumber.id_kegiatan);
+      if (idTaTujuan === normSumber.id_ta) {
+        for (const ks of kktpSumber) db.kktp_mapel.push({ id_kegiatan: idBaru, id_slot: ks.id_slot, kktp: ks.kktp });
+      } else {
+        const slotS = Object.fromEntries((db.mapel_slot || []).filter((s) => s.id_ta === normSumber.id_ta).map((s) => [s.id_slot, `${s.tingkat}|${String(s.kode).toUpperCase()}`]));
+        const slotT = Object.fromEntries((db.mapel_slot || []).filter((s) => s.id_ta === idTaTujuan && s.aktif).map((s) => [`${s.tingkat}|${String(s.kode).toUpperCase()}`, s.id_slot]));
+        for (const ks of kktpSumber) {
+          const targetId = slotT[slotS[ks.id_slot]];
+          if (targetId) db.kktp_mapel.push({ id_kegiatan: idBaru, id_slot: targetId, kktp: ks.kktp });
+        }
+      }
+    }
+    db.log.push({ waktu: new Date().toISOString().replace('T', ' ').slice(0, 19), id_pengguna: sesi.id_pengguna, aksi: 'DUPLIKAT_KEGIATAN', rincian: `${normSumber.nama} -> ${namaBaru}` });
+    simpanDbDemo(db);
+    const resList = await prosesDemoBackend('ambilDaftarKegiatan', token, { id_ta: idTaTujuan });
+    resList.data.id_kegiatan_tersimpan = idBaru;
+    return resList;
+  }
+
+  if (aksi === 'ubahStatusKegiatan') {
+    if (!punyaAkses(['admin', 'standar_penilaian'])) return balasanError('AKSES_DITOLAK', 'Hanya Standar Penilaian dan Admin yang dapat mengubah status kegiatan.');
+    const idKegiatan = String(data.id_kegiatan || '').trim();
+    const statusBaru = String(data.status_baru || '').trim().toLowerCase();
+    const alasan = String(data.alasan || '').trim();
+    const target = (db.kegiatan || []).find((k) => k.id_kegiatan === idKegiatan);
+    if (!target) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
+    if (statusBaru === 'diarsipkan') return balasanError('BELUM_TERSEDIA', 'Status "diarsipkan" dikelola pada modul Arsip Tahap 6.');
+    if (!['draft', 'dibuka', 'dikunci'].includes(statusBaru)) return balasanError('STATUS_TIDAK_VALID', 'Status tidak valid.');
+    const statusLama = target.status || 'draft';
+    if (statusLama === 'diarsipkan') return balasanError('KEGIATAN_DIARSIPKAN', 'Kegiatan arsip tidak dapat diubah.');
+    if (statusLama === 'draft' && statusBaru !== 'dibuka') return balasanError('TRANSISI_TIDAK_SAH', 'Kegiatan Draft harus dibuka terlebih dahulu.');
+    if (statusLama === 'dikunci' && statusBaru !== 'dibuka') return balasanError('TRANSISI_TIDAK_SAH', 'Kegiatan dikunci hanya dapat dibuka kembali dengan alasan.');
+    if (statusLama === 'dikunci' && statusBaru === 'dibuka' && alasan.length < 5) {
+      return balasanError('ALASAN_WAJIB', 'Membuka kunci kegiatan wajib mencantumkan alasan (minimal 5 karakter).');
+    }
+    target.status = statusBaru;
+    if (statusBaru === 'dikunci') {
+      target.dikunci_pada = new Date().toISOString().replace('T', ' ').slice(0, 19);
+    } else if (statusLama === 'dikunci' && statusBaru === 'dibuka') {
+      target.dikunci_pada = '';
+      target.alasan_buka = alasan;
+    }
+    db.log.push({ waktu: new Date().toISOString().replace('T', ' ').slice(0, 19), id_pengguna: sesi.id_pengguna, aksi: 'UBAH_STATUS_KEGIATAN', rincian: `${target.nama}: ${statusLama} -> ${statusBaru}${alasan ? ` (${alasan})` : ''}` });
+    simpanDbDemo(db);
+    return prosesDemoBackend('ambilDaftarKegiatan', token, { id_ta: target.id_ta });
+  }
+
+  if (aksi === 'ambilPesertaKegiatan') {
+    if (!punyaAkses(['admin', 'standar_penilaian'])) return balasanError('AKSES_DITOLAK', 'Hanya Standar Penilaian dan Admin yang dapat mengelola peserta kegiatan.');
+    const keg = (db.kegiatan || []).find((k) => k.id_kegiatan === String(data.id_kegiatan || '').trim());
+    if (!keg) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
+    return balasanSukses(hitungPesertaEfektifDemo(normalisasiKegDemo(keg)));
+  }
+
+  if (aksi === 'simpanStatusPesertaKegiatan') {
+    if (!punyaAkses(['admin', 'standar_penilaian'])) return balasanError('AKSES_DITOLAK', 'Hanya Standar Penilaian dan Admin yang dapat mengubah peserta kegiatan.');
+    const keg = (db.kegiatan || []).find((k) => k.id_kegiatan === String(data.id_kegiatan || '').trim());
+    if (!keg) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
+    if (keg.status === 'diarsipkan') return balasanError('KEGIATAN_DIARSIPKAN', 'Kegiatan arsip tidak dapat diubah.');
+    const perubahan = Array.isArray(data.perubahan) ? data.perubahan : [];
+    if (perubahan.length === 0) return balasanError('TIDAK_ADA_PERUBAHAN', 'Tidak ada perubahan status peserta.');
+
+    const petaUbah = {};
+    for (const item of perubahan) {
+      const st = String(item.status || '').trim().toLowerCase();
+      if (st !== '' && st !== 'otomatis' && !['ikut', 'susulan', 'tidak_terdaftar'].includes(st)) {
+        return balasanError('STATUS_PESERTA_SALAH', `Status peserta "${st}" tidak valid.`);
+      }
+      petaUbah[item.id_siswa] = st === 'otomatis' ? '' : st;
+    }
+
+    db.status_siswa_kegiatan = (db.status_siswa_kegiatan || []).filter(
+      (r) => !(r.id_kegiatan === keg.id_kegiatan && Object.prototype.hasOwnProperty.call(petaUbah, r.id_siswa))
+    );
+    for (const [idS, stBaru] of Object.entries(petaUbah)) {
+      if (stBaru) db.status_siswa_kegiatan.push({ id_kegiatan: keg.id_kegiatan, id_siswa: idS, status: stBaru });
+    }
+    db.log.push({ waktu: new Date().toISOString().replace('T', ' ').slice(0, 19), id_pengguna: sesi.id_pengguna, aksi: 'UBAH_PESERTA_KEGIATAN', rincian: `${keg.nama}: ${Object.keys(petaUbah).length} siswa diperbarui` });
+    simpanDbDemo(db);
+    return balasanSukses(hitungPesertaEfektifDemo(normalisasiKegDemo(keg)));
+  }
+
+  if (aksi === 'cekIzinInputKegiatan') {
+    const keg = (db.kegiatan || []).find((k) => k.id_kegiatan === String(data.id_kegiatan || '').trim());
+    if (!keg) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
+    const norm = normalisasiKegDemo(keg);
+    return balasanSukses({
+      id_kegiatan: norm.id_kegiatan,
+      status_kegiatan: norm.status,
+      waktu_server: new Date().toISOString().replace('T', ' ').slice(0, 19),
+      izin: cekInputDiizinkanDemo(norm)
+    });
   }
 
   return balasanError('AKSI_TIDAK_DIKENAL', `Aksi "${aksi}" tidak dikenali.`);
