@@ -73,6 +73,18 @@ export function renderHalamanTahapBerikutnya(wadah, kodeModul) {
     navigasiKe('#kegiatan/daftar');
     return;
   }
+  if (kodeModul === 'input-nilai') {
+    navigasiKe('#nilai/input');
+    return;
+  }
+  if (kodeModul === 'progres') {
+    navigasiKe('#progres');
+    return;
+  }
+  if (kodeModul === 'impor-nilai') {
+    navigasiKe('#impor-nilai');
+    return;
+  }
   bersihkan(wadah);
   const info = INFO_MODUL[kodeModul] || {
     judul: 'Modul Lanjutan',

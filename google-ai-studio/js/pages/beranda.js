@@ -24,6 +24,8 @@ import {
   segarkanIkon
 } from '../ui.js';
 
+import { renderBagianTugasMengajarBeranda } from './input-nilai.js';
+
 function buatKartuPeran({ kicker, judul, deskripsi, tautan }) {
   const daftarAksi = buatElemen('div', { className: 'daftar-tautan-kartu' });
 
@@ -82,26 +84,14 @@ export function renderHalamanBeranda(wadah) {
     ])
   ]);
 
-  const grid = buatElemen('section', { className: 'grid-kartu-peran' });
+  wadah.appendChild(kepala);
 
-  // 1. Tugas Mengajar Saya (peran guru atau turunan dari standar_penilaian/admin)
+  // 1. Bagian interaktif "Tugas Mengajar Saya" (pemilih kegiatan dibuka + grid kartu mapel-kelas)
   if (punyaPeran('guru')) {
-    const tautanGuru = [
-      { label: 'Input Nilai', hash: '#tahap/input-nilai', ikon: 'edit-3', utama: true },
-      { label: 'Impor Excel Guru', hash: '#tahap/impor-nilai', ikon: 'file-spreadsheet' }
-    ];
-    if (!punyaPeran('standar_penilaian')) {
-      tautanGuru.push({ label: 'Jadwal Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check' });
-    }
-    grid.appendChild(
-      buatKartuPeran({
-        kicker: 'Guru Mata Pelajaran',
-        judul: 'Tugas Mengajar Saya',
-        deskripsi: 'Daftar rombel dan mata pelajaran yang Anda ampu beserta jadwal kegiatan penilaian yang sedang dibuka.',
-        tautan: tautanGuru
-      }).kartu
-    );
+    renderBagianTugasMengajarBeranda(wadah);
   }
+
+  const grid = buatElemen('section', { className: 'grid-kartu-peran' });
 
   // 2. Kelas Perwalian (berdasarkan kelas.id_wali yang disiapkan di Tahap 2A)
   const daftarPerwalian = pengguna.kelas_perwalian || [];
@@ -127,9 +117,11 @@ export function renderHalamanBeranda(wadah) {
   if (punyaPeran('standar_penilaian')) {
     const tautanStandar = [
       { label: 'Panel Standar Penilaian', hash: '#kegiatan/panel', ikon: 'clipboard-check', utama: true },
+      { label: 'Pantau Progres Input', hash: '#progres', ikon: 'bar-chart-2' },
+      { label: 'Impor Excel Guru', hash: '#impor-nilai', ikon: 'file-spreadsheet' },
+      { label: 'Input Nilai Atas Nama', hash: '#nilai/input', ikon: 'edit-3' },
       { label: 'Kelola Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check' },
       { label: 'Peserta Kegiatan', hash: '#kegiatan/peserta', ikon: 'users' },
-      { label: 'Pemantauan Progres', hash: '#tahap/progres', ikon: 'bar-chart-2' },
       { label: 'Rekap & Laporan', hash: '#tahap/laporan', ikon: 'file-text' }
     ];
     if (!punyaPeran('admin')) {
@@ -145,7 +137,7 @@ export function renderHalamanBeranda(wadah) {
       buatKartuPeran({
         kicker: 'Tim Standar Penilaian',
         judul: 'Panel Standar Penilaian',
-        deskripsi: 'Kelola kegiatan asesmen (ASLM, ASAS, ASAT), jadwal buka–tutup, mode KKTP, peserta kegiatan, serta tinjau data siswa, kelas, dan penugasan.',
+        deskripsi: 'Kelola kegiatan asesmen, pantau progres pengisian guru, impor nilai dari Excel guru, input nilai atas nama, dan siapkan laporan.',
         tautan: tautanStandar
       }).kartu
     );
@@ -176,7 +168,8 @@ export function renderHalamanBeranda(wadah) {
   // 5. Pemantauan Kepala Sekolah (kepsek atau turunan dari standar_penilaian/admin)
   if (punyaPeran('kepsek')) {
     const tautanKepsek = [
-      { label: 'Lembar Kelas & Paralel', hash: '#tahap/pemantauan-nilai', ikon: 'eye', utama: true },
+      { label: 'Pantau Progres Input', hash: '#progres', ikon: 'bar-chart-2', utama: true },
+      { label: 'Lembar Kelas & Paralel', hash: '#tahap/pemantauan-nilai', ikon: 'eye' },
       { label: 'Grafik & Rekapitulasi', hash: '#tahap/grafik-rekap', ikon: 'line-chart' }
     ];
     if (!punyaPeran('standar_penilaian')) {
@@ -186,13 +179,12 @@ export function renderHalamanBeranda(wadah) {
       buatKartuPeran({
         kicker: 'Pimpinan Sekolah',
         judul: 'Pemantauan Kepala Sekolah',
-        deskripsi: 'Tampilan hanya-lihat untuk memantau jadwal kegiatan penilaian, ketercapaian KKTP, lembar kelas dan paralel, serta grafik rekapitulasi.',
+        deskripsi: 'Tampilan hanya-lihat untuk memantau progres pengisian nilai guru, jadwal kegiatan penilaian, lembar kelas, dan rekapitulasi.',
         tautan: tautanKepsek
       }).kartu
     );
   }
 
-  wadah.appendChild(kepala);
   wadah.appendChild(grid);
   segarkanIkon(wadah);
 

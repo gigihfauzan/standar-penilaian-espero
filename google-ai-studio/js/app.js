@@ -36,10 +36,13 @@ import {
 } from './ui.js';
 import { renderHalamanBeranda } from './pages/beranda.js';
 import { renderHalamanGantiPassword } from './pages/ganti-password.js';
+import { renderHalamanImporNilai } from './pages/impor-nilai.js';
+import { renderHalamanInputNilai } from './pages/input-nilai.js';
 import { renderHalamanKegiatan } from './pages/kegiatan.js';
 import { renderHalamanLogin } from './pages/login.js';
 import { renderHalamanMaster } from './pages/master.js';
 import { renderHalamanPengaturan } from './pages/pengaturan.js';
+import { renderHalamanProgresNilai } from './pages/progres-nilai.js';
 import { renderHalamanSiswa } from './pages/siswa.js';
 import { renderHalamanTahapBerikutnya } from './pages/tahap-berikutnya.js';
 
@@ -51,7 +54,10 @@ const JUDUL_HALAMAN = {
   'ganti-password': 'Ganti Kata Sandi',
   master: 'Data Master Dasar',
   siswa: 'Data Siswa & Naik Kelas',
-  kegiatan: 'Kegiatan Penilaian'
+  kegiatan: 'Kegiatan Penilaian',
+  nilai: 'Input Nilai Penilaian',
+  progres: 'Pemantauan Progres Input',
+  'impor-nilai': 'Impor Excel Guru'
 };
 
 const JUDUL_SUB_MASTER = {
@@ -96,8 +102,7 @@ function susunGrupMenu() {
       itemGuru.push({ label: 'Jadwal Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check', aktif: true });
     }
     itemGuru.push(
-      { label: 'Input Nilai', hash: '#tahap/input-nilai', ikon: 'edit-3', tahap: '3B' },
-      { label: 'Impor Excel Guru', hash: '#tahap/impor-nilai', ikon: 'file-spreadsheet', tahap: '3B' },
+      { label: 'Input Nilai', hash: '#nilai/input', ikon: 'edit-3', aktif: true },
       { label: 'Kelas Perwalian', hash: '#tahap/nilai-perwalian', ikon: 'users', tahap: '4' }
     );
     grup.push({
@@ -111,7 +116,8 @@ function susunGrupMenu() {
       { label: 'Panel Standar Penilaian', hash: '#kegiatan/panel', ikon: 'clipboard-check', aktif: true },
       { label: 'Kegiatan Penilaian', hash: '#kegiatan/daftar', ikon: 'calendar-check', aktif: true },
       { label: 'Peserta Kegiatan', hash: '#kegiatan/peserta', ikon: 'users', aktif: true },
-      { label: 'Pantau Progres', hash: '#tahap/progres', ikon: 'bar-chart-2', tahap: '3B' },
+      { label: 'Pantau Progres', hash: '#progres', ikon: 'bar-chart-2', aktif: true },
+      { label: 'Impor Excel Guru', hash: '#impor-nilai', ikon: 'file-spreadsheet', aktif: true },
       { label: 'Rekap & Laporan', hash: '#tahap/laporan', ikon: 'file-text', tahap: '5A' }
     ];
     if (!punyaPeran('admin')) {
@@ -131,7 +137,10 @@ function susunGrupMenu() {
   if (punyaPeran('kepsek')) {
     const itemKepsek = [];
     if (!punyaPeran('standar_penilaian')) {
-      itemKepsek.push({ label: 'Jadwal Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check', aktif: true });
+      itemKepsek.push(
+        { label: 'Jadwal Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check', aktif: true },
+        { label: 'Pantau Progres (Lihat)', hash: '#progres', ikon: 'bar-chart-2', aktif: true }
+      );
     }
     itemKepsek.push(
       { label: 'Lembar Kelas & Paralel', hash: '#tahap/pemantauan-nilai', ikon: 'eye', tahap: '4' },
@@ -233,7 +242,10 @@ function renderKerangkaDanHalaman(rute, parameter) {
     ]);
 
     for (const item of grup.item) {
-      const sedangAktif = hashSekarang === item.hash || (item.hash === '#kegiatan/peserta' && hashSekarang.startsWith('#kegiatan/peserta/'));
+      const sedangAktif = hashSekarang === item.hash ||
+        (item.hash === '#kegiatan/peserta' && hashSekarang.startsWith('#kegiatan/peserta/')) ||
+        (item.hash === '#nilai/input' && hashSekarang.startsWith('#nilai/')) ||
+        (item.hash === '#progres' && hashSekarang.startsWith('#progres/'));
       const btnMenu = buatElemen('button', {
         type: 'button',
         className: `item-menu${sedangAktif ? ' aktif' : ''}`,
@@ -406,6 +418,12 @@ function renderKerangkaDanHalaman(rute, parameter) {
     renderHalamanSiswa(kontenUtama, parameter);
   } else if (rute === 'kegiatan') {
     renderHalamanKegiatan(kontenUtama, parameter);
+  } else if (rute === 'nilai') {
+    renderHalamanInputNilai(kontenUtama, parameter);
+  } else if (rute === 'progres') {
+    renderHalamanProgresNilai(kontenUtama, parameter);
+  } else if (rute === 'impor-nilai') {
+    renderHalamanImporNilai(kontenUtama, parameter);
   } else if (rute === 'tahap') {
     renderHalamanTahapBerikutnya(kontenUtama, parameter);
   } else {

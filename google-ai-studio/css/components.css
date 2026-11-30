@@ -1780,3 +1780,357 @@ textarea.kontrol-input {
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================================
+   Tahap 3B: Tugas Mengajar, Tabel Input Nilai, Progres & Impor
+   ========================================================= */
+.bagian-tugas-mengajar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.kepala-bagian-tugas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.judul-bagian-tugas {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.bar-pemilih-tugas {
+  background-color: var(--bg-permukaan);
+  border: 1px solid var(--border-halus);
+  border-radius: var(--radius-sedang);
+  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kelompok-pemilih-kegiatan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 240px;
+  max-width: 460px;
+}
+
+.ringkasan-angka-tugas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--teks-sekunder);
+}
+
+.grid-kartu-tugas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.kartu-tugas {
+  background-color: var(--bg-permukaan);
+  border: 1px solid var(--border-halus);
+  border-radius: var(--radius-sedang);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  cursor: pointer;
+  transition: border-color var(--transisi-cepat), background-color var(--transisi-cepat);
+}
+
+.kartu-tugas:hover,
+.kartu-tugas:focus-visible {
+  border-color: var(--aksen);
+  background-color: var(--bg-permukaan-halus);
+  outline: none;
+}
+
+.kartu-tugas.status-border-final {
+  border-left: 3px solid var(--sukses);
+}
+
+.kartu-tugas.status-border-draft {
+  border-left: 3px solid var(--peringatan);
+}
+
+.kartu-tugas.status-border-kosong {
+  border-left: 3px solid var(--border-kuat);
+}
+
+.kepala-kartu-tugas {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kelas-kartu-tugas {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--teks-redup);
+}
+
+.mapel-kartu-tugas {
+  margin: 2px 0 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--teks-utama);
+}
+
+.status-kartu-tugas {
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.progres-kartu-tugas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.baris-progres-teks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--teks-sekunder);
+}
+
+.jalur-progres {
+  width: 100%;
+  height: 7px;
+  background-color: var(--bg-permukaan-halus);
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--border-halus);
+}
+
+.isi-progres {
+  height: 100%;
+  background-color: var(--aksen);
+  transition: width var(--transisi-cepat);
+}
+
+.isi-progres.isi-progres-final {
+  background-color: var(--sukses);
+}
+
+.isi-progres.isi-progres-draft {
+  background-color: var(--peringatan);
+}
+
+.tanda-draft-lokal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--peringatan);
+}
+
+.kaki-kartu-tugas {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-halus);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--aksen);
+}
+
+/* Halaman Input Nilai */
+.grid-pemilih-input {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.aksi-pemilih-input {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.kepala-kartu-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.info-status-kanan {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.status-label-besar {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.petunjuk-input-cepat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--teks-sekunder);
+  padding: 8px 12px;
+  background-color: var(--bg-permukaan-halus);
+  border: 1px solid var(--border-halus);
+  border-radius: var(--radius-kecil);
+}
+
+.tabel-input-nilai td {
+  padding: 8px 12px;
+}
+
+.nama-siswa-baris {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.nama-siswa-teks {
+  font-weight: 600;
+  color: var(--teks-utama);
+}
+
+.penanda-siswa {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: var(--radius-kecil);
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid var(--border-halus);
+}
+
+.penanda-siswa-baru {
+  background-color: var(--aksen-lembut);
+  color: var(--aksen-teks-lembut);
+}
+
+.penanda-siswa-susulan {
+  background-color: var(--peringatan-lembut);
+  color: var(--peringatan);
+}
+
+.kolom-input-nilai {
+  min-width: 116px;
+}
+
+.input-nilai-sel {
+  min-height: 44px;
+  max-width: 120px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 6px 10px;
+}
+
+.input-nilai-galat {
+  border-color: var(--bahaya) !important;
+  background-color: var(--bahaya-lembut) !important;
+  color: var(--bahaya) !important;
+}
+
+.tabel-data tr.baris-di-bawah-kktp {
+  background-color: var(--peringatan-lembut);
+}
+
+.bilah-statistik-nilai {
+  background-color: var(--bg-permukaan);
+  border: 1px solid var(--border-halus);
+  border-radius: var(--radius-sedang);
+  padding: 14px 18px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.item-stat-nilai {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.label-stat-nilai {
+  font-size: 12px;
+  color: var(--teks-redup);
+  font-weight: 600;
+}
+
+.item-stat-nilai strong {
+  font-size: 17px;
+  color: var(--teks-utama);
+}
+
+.bilah-aksi-input {
+  background-color: var(--bg-permukaan);
+  border: 1px solid var(--border-halus);
+  border-radius: var(--radius-sedang);
+  padding: 14px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  bottom: 12px;
+  z-index: 15;
+  box-shadow: var(--bayangan-mengambang);
+}
+
+.baris-bisa-diklik {
+  cursor: pointer;
+}
+
+@media (max-width: 1024px) {
+  .grid-kartu-tugas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .grid-kartu-tugas {
+    grid-template-columns: 1fr;
+  }
+
+  .info-status-kanan {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .aksi-pemilih-input {
+    justify-content: flex-start;
+  }
+
+  .bilah-aksi-input {
+    position: static;
+    box-shadow: none;
+  }
+}
+
