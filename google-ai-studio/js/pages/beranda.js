@@ -128,6 +128,7 @@ export function renderHalamanBeranda(wadah) {
     ];
     if (!punyaPeran('admin')) {
       tautanStandar.push(
+        { label: 'Lihat Data Siswa', hash: '#siswa/daftar', ikon: 'graduation-cap' },
         { label: 'Lihat Kelas', hash: '#master/kelas', ikon: 'school' },
         { label: 'Lihat Mapel', hash: '#master/mapel', ikon: 'book-open' },
         { label: 'Lihat Penugasan', hash: '#master/penugasan', ikon: 'clipboard-list' }
@@ -138,7 +139,7 @@ export function renderHalamanBeranda(wadah) {
       buatKartuPeran({
         kicker: 'Tim Standar Penilaian',
         judul: 'Panel Standar Penilaian',
-        deskripsi: 'Kelola kegiatan asesmen (ASLM, ASAS, ASAT), tinjau data kelas, mapel, dan penugasan guru, pantau progres nilai, serta terbitkan laporan.',
+        deskripsi: 'Kelola kegiatan asesmen (ASLM, ASAS, ASAT), tinjau data siswa, kelas, mapel, dan penugasan guru, pantau progres nilai, serta terbitkan laporan.',
         tautan: tautanStandar
       }).kartu
     );
@@ -153,6 +154,8 @@ export function renderHalamanBeranda(wadah) {
       deskripsi: 'Memuat ringkasan tahun ajaran aktif, akun guru, kelas, slot mapel, dan kelengkapan penugasan...',
       tautan: [
         { label: 'Dasbor & Data Master', hash: '#master/dasbor', ikon: 'gauge', utama: true },
+        { label: 'Data Siswa', hash: '#siswa/daftar', ikon: 'graduation-cap' },
+        { label: 'Wizard Naik Kelas', hash: '#siswa/naik-kelas', ikon: 'arrow-up-right' },
         { label: 'Pengaturan Sekolah', hash: '#pengaturan', ikon: 'settings' },
         { label: 'Akun Guru', hash: '#master/pengguna', ikon: 'users' },
         { label: 'Kelas & Wali', hash: '#master/kelas', ikon: 'school' },

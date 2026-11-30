@@ -39,6 +39,7 @@ import { renderHalamanGantiPassword } from './pages/ganti-password.js';
 import { renderHalamanLogin } from './pages/login.js';
 import { renderHalamanMaster } from './pages/master.js';
 import { renderHalamanPengaturan } from './pages/pengaturan.js';
+import { renderHalamanSiswa } from './pages/siswa.js';
 import { renderHalamanTahapBerikutnya } from './pages/tahap-berikutnya.js';
 
 const akar = document.getElementById('akar-aplikasi');
@@ -47,7 +48,8 @@ const JUDUL_HALAMAN = {
   beranda: 'Beranda',
   pengaturan: 'Pengaturan Sekolah',
   'ganti-password': 'Ganti Kata Sandi',
-  master: 'Data Master Dasar'
+  master: 'Data Master Dasar',
+  siswa: 'Data Siswa & Naik Kelas'
 };
 
 const JUDUL_SUB_MASTER = {
@@ -57,6 +59,12 @@ const JUDUL_SUB_MASTER = {
   kelas: 'Kelas & Wali Kelas',
   mapel: 'Slot & Varian Mapel',
   penugasan: 'Penugasan Guru'
+};
+
+const JUDUL_SUB_SISWA = {
+  daftar: 'Daftar Siswa & Rombel',
+  impor: 'Impor Excel Siswa',
+  'naik-kelas': 'Wizard Naik Kelas'
 };
 
 /**
@@ -93,6 +101,7 @@ function susunGrupMenu() {
     ];
     if (!punyaPeran('admin')) {
       itemStandar.push(
+        { label: 'Data Siswa (Lihat)', hash: '#siswa/daftar', ikon: 'graduation-cap', aktif: true },
         { label: 'Data Kelas (Lihat)', hash: '#master/kelas', ikon: 'school', aktif: true },
         { label: 'Slot Mapel (Lihat)', hash: '#master/mapel', ikon: 'book-open', aktif: true },
         { label: 'Penugasan (Lihat)', hash: '#master/penugasan', ikon: 'clipboard-list', aktif: true }
@@ -125,7 +134,8 @@ function susunGrupMenu() {
         { label: 'Kelas & Wali', hash: '#master/kelas', ikon: 'school', aktif: true },
         { label: 'Slot & Varian Mapel', hash: '#master/mapel', ikon: 'book-open', aktif: true },
         { label: 'Penugasan Guru', hash: '#master/penugasan', ikon: 'clipboard-list', aktif: true },
-        { label: 'Data Siswa', hash: '#tahap/data-siswa', ikon: 'graduation-cap', tahap: '2B' },
+        { label: 'Data Siswa', hash: '#siswa/daftar', ikon: 'graduation-cap', aktif: true },
+        { label: 'Wizard Naik Kelas', hash: '#siswa/naik-kelas', ikon: 'arrow-up-right', aktif: true },
         { label: 'Arsip & Cadangan', hash: '#tahap/arsip-backup', ikon: 'archive', tahap: '6A' }
       ]
     });
@@ -319,7 +329,9 @@ function renderKerangkaDanHalaman(rute, parameter) {
 
   const judulHalaman = rute === 'master'
     ? (JUDUL_SUB_MASTER[String(parameter || '').toLowerCase()] || 'Data Master Dasar')
-    : (JUDUL_HALAMAN[rute] || (rute === 'tahap' ? 'Tahap Berikutnya' : 'Beranda'));
+    : rute === 'siswa'
+      ? (JUDUL_SUB_SISWA[String(parameter || '').toLowerCase()] || 'Data Siswa & Naik Kelas')
+      : (JUDUL_HALAMAN[rute] || (rute === 'tahap' ? 'Tahap Berikutnya' : 'Beranda'));
 
   const topbar = buatElemen('header', { className: 'topbar' }, [
     buatElemen('div', { className: 'topbar-kiri' }, [
@@ -367,6 +379,8 @@ function renderKerangkaDanHalaman(rute, parameter) {
     renderHalamanGantiPassword(kontenUtama, false);
   } else if (rute === 'master') {
     renderHalamanMaster(kontenUtama, parameter);
+  } else if (rute === 'siswa') {
+    renderHalamanSiswa(kontenUtama, parameter);
   } else if (rute === 'tahap') {
     renderHalamanTahapBerikutnya(kontenUtama, parameter);
   } else {

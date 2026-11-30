@@ -47,11 +47,6 @@ const INFO_MODUL = {
     tahap: 'Tahap 5A & 5B',
     keterangan: 'Lembar nilai kelas, lembar paralel, rekapitulasi, grafik dua tipe, dan laporan per siswa.'
   },
-  'data-siswa': {
-    judul: 'Data Siswa & Kenaikan Kelas',
-    tahap: 'Tahap 2B',
-    keterangan: 'Impor data siswa massal, pilihan varian Seni/Prakarya, riwayat rombel kelas 7–9, siswa masuk/keluar, dan proses naik kelas.'
-  },
   'arsip-backup': {
     judul: 'Arsip & Cadangan Database',
     tahap: 'Tahap 6A & 6B',
@@ -70,6 +65,10 @@ const INFO_MODUL = {
 };
 
 export function renderHalamanTahapBerikutnya(wadah, kodeModul) {
+  if (kodeModul === 'data-siswa') {
+    navigasiKe('#siswa/daftar');
+    return;
+  }
   bersihkan(wadah);
   const info = INFO_MODUL[kodeModul] || {
     judul: 'Modul Lanjutan',

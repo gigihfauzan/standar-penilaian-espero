@@ -157,7 +157,7 @@ async function muatAtauInisialisasiDbDemo() {
   const tersimpan = localStorage.getItem(KUNCI_DB_DEMO);
   if (tersimpan) {
     try {
-      return JSON.parse(tersimpan);
+      return pastikanMigrasiDbDemo(JSON.parse(tersimpan));
     } catch {
       // Buat ulang bila corrupt
     }
@@ -182,22 +182,35 @@ async function muatAtauInisialisasiDbDemo() {
     });
   }
 
-  // Data awal master simulasi agar Tahap 2A langsung kaya contoh namun masih menyisakan tingkat 8 & 9 kosong
+  // Data awal master simulasi agar Tahap 2A & 2B langsung kaya contoh
   const tahun_ajaran = [
     { id_ta: 'TA_2025_2026', nama: '2025/2026', aktif: false },
-    { id_ta: 'TA_2026_2027', nama: '2026/2027', aktif: true }
+    { id_ta: 'TA_2026_2027', nama: '2026/2027', aktif: true },
+    { id_ta: 'TA_2027_2028', nama: '2027/2028', aktif: false }
   ];
 
   const kelas = [
+    // TA 2025/2026
+    { id_kelas: 'KLS_25_7A', id_ta: 'TA_2025_2026', tingkat: '7', rombel: 'A', nama_kelas: '7A', id_wali: '' },
+    { id_kelas: 'KLS_25_7B', id_ta: 'TA_2025_2026', tingkat: '7', rombel: 'B', nama_kelas: '7B', id_wali: '' },
+    { id_kelas: 'KLS_25_7E', id_ta: 'TA_2025_2026', tingkat: '7', rombel: 'E', nama_kelas: '7E', id_wali: '' },
+    // TA 2026/2027 (Aktif)
     { id_kelas: 'KLS_26_7A', id_ta: 'TA_2026_2027', tingkat: '7', rombel: 'A', nama_kelas: '7A', id_wali: 'USR_DEMO_03' },
     { id_kelas: 'KLS_26_7B', id_ta: 'TA_2026_2027', tingkat: '7', rombel: 'B', nama_kelas: '7B', id_wali: '' },
-    { id_kelas: 'KLS_26_7C', id_ta: 'TA_2026_2027', tingkat: '7', rombel: 'C', nama_kelas: '7C', id_wali: '' },
+    { id_kelas: 'KLS_26_7E', id_ta: 'TA_2026_2027', tingkat: '7', rombel: 'E', nama_kelas: '7E', id_wali: '' },
     { id_kelas: 'KLS_26_8A', id_ta: 'TA_2026_2027', tingkat: '8', rombel: 'A', nama_kelas: '8A', id_wali: '' },
-    { id_kelas: 'KLS_26_9A', id_ta: 'TA_2026_2027', tingkat: '9', rombel: 'A', nama_kelas: '9A', id_wali: '' }
+    { id_kelas: 'KLS_26_8E', id_ta: 'TA_2026_2027', tingkat: '8', rombel: 'E', nama_kelas: '8E', id_wali: '' },
+    { id_kelas: 'KLS_26_9A', id_ta: 'TA_2026_2027', tingkat: '9', rombel: 'A', nama_kelas: '9A', id_wali: '' },
+    // TA 2027/2028 (Target untuk uji coba Wizard Naik Kelas)
+    { id_kelas: 'KLS_27_8A', id_ta: 'TA_2027_2028', tingkat: '8', rombel: 'A', nama_kelas: '8A', id_wali: '' },
+    { id_kelas: 'KLS_27_8E', id_ta: 'TA_2027_2028', tingkat: '8', rombel: 'E', nama_kelas: '8E', id_wali: '' },
+    { id_kelas: 'KLS_27_9A', id_ta: 'TA_2027_2028', tingkat: '9', rombel: 'A', nama_kelas: '9A', id_wali: '' },
+    { id_kelas: 'KLS_27_9B', id_ta: 'TA_2027_2028', tingkat: '9', rombel: 'B', nama_kelas: '9B', id_wali: '' },
+    { id_kelas: 'KLS_27_9E', id_ta: 'TA_2027_2028', tingkat: '9', rombel: 'E', nama_kelas: '9E', id_wali: '' }
   ];
 
   // Isi contoh mapel pada TA 2025/2026 (tingkat 7 & 8) untuk uji "Salin dari tahun ajaran sebelumnya"
-  // dan sebagian slot di TA 2026/2027 tingkat 7
+  // dan sebagian slot di TA 2026/2027 tingkat 7 & 8
   const mapel_slot = [];
   const mapel_varian = [];
 
@@ -225,34 +238,38 @@ async function muatAtauInisialisasiDbDemo() {
     });
   }
 
-  // Tingkat 7 di TA 2026/2027 diberi 3 mapel awal agar ada contoh penugasan & kekurangan penugasan
-  const contohAwal26 = [CONTOH_11_SLOT_DEMO[2], CONTOH_11_SLOT_DEMO[3], CONTOH_11_SLOT_DEMO[9]];
-  contohAwal26.forEach((c, idx) => {
-    const idSlot = `SLT_26_7_${c.kode}`;
-    mapel_slot.push({
-      id_slot: idSlot,
-      id_ta: 'TA_2026_2027',
-      tingkat: '7',
-      kode: c.kode,
-      nama: c.nama,
-      singkatan: c.singkatan,
-      urutan: idx + 1,
-      aktif: true
-    });
-    c.varian.forEach((v, vIdx) => {
-      mapel_varian.push({
-        id_varian: `VAR_26_7_${c.kode}_${vIdx}`,
+  // Tingkat 7 & 8 di TA 2026/2027 diberi contoh slot termasuk Seni & Prakarya
+  for (const tg26 of ['7', '8']) {
+    const contohAwal26 = [CONTOH_11_SLOT_DEMO[2], CONTOH_11_SLOT_DEMO[3], CONTOH_11_SLOT_DEMO[9]];
+    contohAwal26.forEach((c, idx) => {
+      const idSlot = `SLT_26_${tg26}_${c.kode}`;
+      mapel_slot.push({
         id_slot: idSlot,
-        nama: v.nama,
-        singkatan: v.singkatan
+        id_ta: 'TA_2026_2027',
+        tingkat: tg26,
+        kode: c.kode,
+        nama: c.nama,
+        singkatan: c.singkatan,
+        urutan: idx + 1,
+        aktif: true
+      });
+      c.varian.forEach((v, vIdx) => {
+        mapel_varian.push({
+          id_varian: `VAR_26_${tg26}_${c.kode}_${vIdx}`,
+          id_slot: idSlot,
+          nama: v.nama,
+          singkatan: v.singkatan
+        });
       });
     });
-  });
+  }
 
   const penugasan = [
     { id_penugasan: 'TUG_DEMO_1', id_ta: 'TA_2026_2027', id_pengguna: 'USR_DEMO_03', id_varian: 'VAR_26_7_IND_0', id_kelas: 'KLS_26_7A' },
     { id_penugasan: 'TUG_DEMO_2', id_ta: 'TA_2026_2027', id_pengguna: 'USR_DEMO_03', id_varian: 'VAR_26_7_IND_0', id_kelas: 'KLS_26_7B' }
   ];
+
+  const seedSiswaDanRiwayat = buatSeedSiswaDemo();
 
   const db = {
     pengaturan: { ...PENGATURAN_AWAL_DEMO },
@@ -262,11 +279,201 @@ async function muatAtauInisialisasiDbDemo() {
     mapel_slot,
     mapel_varian,
     penugasan,
+    siswa: seedSiswaDanRiwayat.siswa,
+    riwayat_kelas: seedSiswaDanRiwayat.riwayat_kelas,
+    kegiatan: [],
+    nilai: [],
     sesi: {},
     gagal_login: {},
     log: []
   };
   localStorage.setItem(KUNCI_DB_DEMO, JSON.stringify(db));
+  return db;
+}
+
+function buatSeedSiswaDemo() {
+  const daftarNama = [
+    ['Alya Putri Ramadhani', 'P'], ['Bagas Adi Saputra', 'L'], ['Citra Lestari', 'P'], ['Dafa Maulana', 'L'],
+    ['Eka Fitriani', 'P'], ['Fajar Nugroho', 'L'], ['Gita Permata Sari', 'P'], ['Hendra Wijaya', 'L'],
+    ['Indah Kusuma', 'P'], ['Joko Santoso', 'L'], ['Kartika Sari', 'P'], ['Lukman Hakim', 'L'],
+    ['Maya Anggraini', 'P'], ['Nanda Pratama', 'L'], ['Olivia Putri', 'P'], ['Pandu Wibowo', 'L'],
+    ['Qori Amalia', 'P'], ['Rizky Aditya', 'L'], ['Salsa Nabila', 'P'], ['Taufik Hidayat', 'L'],
+    ['Ulya Rahmawati', 'P'], ['Vino Bastian', 'L'], ['Wulan Dari', 'P'], ['Yoga Pranata', 'L']
+  ];
+
+  const siswa = [];
+  const riwayat_kelas = [];
+
+  // 9 siswa kelas 7 (7A, 7B Seni Budaya; 7E Prakarya)
+  for (let i = 0; i < 9; i++) {
+    const idS = `SIS_DEMO_7_${i + 1}`;
+    const klsId = i < 3 ? 'KLS_26_7A' : (i < 6 ? 'KLS_26_7B' : 'KLS_26_7E');
+    const varian = i < 6 ? 'Seni Budaya' : 'Prakarya';
+    siswa.push({
+      id_siswa: idS,
+      nisn: `013700100${i + 1}`,
+      nis: `2670${i + 1}`,
+      nama: daftarNama[i][0],
+      jenis_kelamin: daftarNama[i][1],
+      tanggal_lahir: `2013-0${(i % 9) + 1}-1${i % 9}`,
+      id_varian_pilihan: varian,
+      status: 'aktif',
+      tanggal_masuk: '2026-07-13',
+      tanggal_keluar: '',
+      pin_hash: '',
+      catatan: ''
+    });
+    riwayat_kelas.push({
+      id_siswa: idS,
+      id_ta: 'TA_2026_2027',
+      id_kelas: klsId,
+      tanggal_mulai: '2026-07-13',
+      tanggal_selesai: '',
+      id_batch: '',
+      catatan: 'Penerimaan peserta didik baru'
+    });
+  }
+
+  // 8 siswa kelas 8 di TA 2026/2027 (7 punya riwayat kelas 7 di TA 2025/2026, 1 siswa pindahan tanpa riwayat kelas 7)
+  const peta8 = [
+    { k7: 'KLS_25_7A', k8: 'KLS_26_8A', varian: 'Seni Budaya', pindahan: false },
+    { k7: 'KLS_25_7A', k8: 'KLS_26_8A', varian: 'Seni Budaya', pindahan: false },
+    { k7: 'KLS_25_7B', k8: 'KLS_26_8A', varian: 'Seni Budaya', pindahan: false },
+    { k7: 'KLS_25_7B', k8: 'KLS_26_8A', varian: 'Seni Budaya', pindahan: false },
+    { k7: 'KLS_25_7E', k8: 'KLS_26_8E', varian: 'Prakarya', pindahan: false },
+    { k7: 'KLS_25_7E', k8: 'KLS_26_8E', varian: 'Prakarya', pindahan: false },
+    { k7: 'KLS_25_7A', k8: 'KLS_26_8A', varian: 'Seni Budaya', pindahan: false },
+    { k7: '', k8: 'KLS_26_8A', varian: 'Seni Budaya', pindahan: true }
+  ];
+  for (let j = 0; j < peta8.length; j++) {
+    const idS = `SIS_DEMO_8_${j + 1}`;
+    const info = peta8[j];
+    const dNama = daftarNama[9 + j];
+    siswa.push({
+      id_siswa: idS,
+      nisn: `012800200${j + 1}`,
+      nis: `2580${j + 1}`,
+      nama: dNama[0],
+      jenis_kelamin: dNama[1],
+      tanggal_lahir: `2012-0${(j % 8) + 1}-1${j + 1}`,
+      id_varian_pilihan: info.varian,
+      status: 'aktif',
+      tanggal_masuk: info.pindahan ? '2026-07-20' : '2025-07-14',
+      tanggal_keluar: '',
+      pin_hash: '',
+      catatan: info.pindahan ? 'Pindahan dari SMP Negeri 3 Harapan (masuk kelas 8)' : ''
+    });
+    if (!info.pindahan) {
+      riwayat_kelas.push({
+        id_siswa: idS,
+        id_ta: 'TA_2025_2026',
+        id_kelas: info.k7,
+        tanggal_mulai: '2025-07-14',
+        tanggal_selesai: '2026-06-20',
+        id_batch: '',
+        catatan: ''
+      });
+    }
+    riwayat_kelas.push({
+      id_siswa: idS,
+      id_ta: 'TA_2026_2027',
+      id_kelas: info.k8,
+      tanggal_mulai: info.pindahan ? '2026-07-20' : '2026-07-13',
+      tanggal_selesai: '',
+      id_batch: '',
+      catatan: info.pindahan ? 'Mutasi masuk kelas 8' : 'Naik kelas ke 8'
+    });
+  }
+
+  // 5 siswa kelas 9 (4 aktif, 1 mutasi keluar) + 1 alumni lulus
+  for (let m = 0; m < 5; m++) {
+    const idS = `SIS_DEMO_9_${m + 1}`;
+    const dNama = daftarNama[17 + m];
+    const keluar = m === 4;
+    siswa.push({
+      id_siswa: idS,
+      nisn: `011900300${m + 1}`,
+      nis: `2490${m + 1}`,
+      nama: dNama[0],
+      jenis_kelamin: dNama[1],
+      tanggal_lahir: `2011-0${m + 2}-15`,
+      id_varian_pilihan: m < 3 ? 'Seni Budaya' : 'Prakarya',
+      status: keluar ? 'keluar' : 'aktif',
+      tanggal_masuk: '2024-07-15',
+      tanggal_keluar: keluar ? '2026-09-05' : '',
+      pin_hash: '',
+      catatan: keluar ? 'Keluar: Pindah domisili ke luar kota' : ''
+    });
+    riwayat_kelas.push({
+      id_siswa: idS,
+      id_ta: 'TA_2026_2027',
+      id_kelas: 'KLS_26_9A',
+      tanggal_mulai: '2026-07-13',
+      tanggal_selesai: keluar ? '2026-09-05' : '',
+      id_batch: '',
+      catatan: keluar ? 'Keluar: Pindah domisili' : ''
+    });
+  }
+
+  siswa.push({
+    id_siswa: 'SIS_DEMO_LULUS_1',
+    nisn: '0100009001',
+    nis: '23999',
+    nama: 'Zaki Firmansyah',
+    jenis_kelamin: 'L',
+    tanggal_lahir: '2010-11-02',
+    id_varian_pilihan: 'Seni Budaya',
+    status: 'lulus',
+    tanggal_masuk: '2023-07-17',
+    tanggal_keluar: '2026-06-15',
+    pin_hash: '',
+    catatan: 'Lulus TP 2025/2026'
+  });
+
+  return { siswa, riwayat_kelas };
+}
+
+function pastikanMigrasiDbDemo(db) {
+  let berubah = false;
+  if (!Array.isArray(db.siswa)) {
+    const seed = buatSeedSiswaDemo();
+    db.siswa = seed.siswa;
+    db.riwayat_kelas = seed.riwayat_kelas;
+    if (!db.tahun_ajaran.some((t) => t.id_ta === 'TA_2027_2028')) {
+      db.tahun_ajaran.push({ id_ta: 'TA_2027_2028', nama: '2027/2028', aktif: false });
+    }
+    const kelasTambahan = [
+      { id_kelas: 'KLS_25_7A', id_ta: 'TA_2025_2026', tingkat: '7', rombel: 'A', nama_kelas: '7A', id_wali: '' },
+      { id_kelas: 'KLS_25_7B', id_ta: 'TA_2025_2026', tingkat: '7', rombel: 'B', nama_kelas: '7B', id_wali: '' },
+      { id_kelas: 'KLS_25_7E', id_ta: 'TA_2025_2026', tingkat: '7', rombel: 'E', nama_kelas: '7E', id_wali: '' },
+      { id_kelas: 'KLS_26_7E', id_ta: 'TA_2026_2027', tingkat: '7', rombel: 'E', nama_kelas: '7E', id_wali: '' },
+      { id_kelas: 'KLS_26_8E', id_ta: 'TA_2026_2027', tingkat: '8', rombel: 'E', nama_kelas: '8E', id_wali: '' },
+      { id_kelas: 'KLS_27_8A', id_ta: 'TA_2027_2028', tingkat: '8', rombel: 'A', nama_kelas: '8A', id_wali: '' },
+      { id_kelas: 'KLS_27_8E', id_ta: 'TA_2027_2028', tingkat: '8', rombel: 'E', nama_kelas: '8E', id_wali: '' },
+      { id_kelas: 'KLS_27_9A', id_ta: 'TA_2027_2028', tingkat: '9', rombel: 'A', nama_kelas: '9A', id_wali: '' },
+      { id_kelas: 'KLS_27_9B', id_ta: 'TA_2027_2028', tingkat: '9', rombel: 'B', nama_kelas: '9B', id_wali: '' },
+      { id_kelas: 'KLS_27_9E', id_ta: 'TA_2027_2028', tingkat: '9', rombel: 'E', nama_kelas: '9E', id_wali: '' }
+    ];
+    for (const kt of kelasTambahan) {
+      if (!db.kelas.some((k) => k.id_ta === kt.id_ta && k.nama_kelas === kt.nama_kelas)) {
+        db.kelas.push(kt);
+      }
+    }
+    berubah = true;
+  }
+  if (!Array.isArray(db.riwayat_kelas)) {
+    db.riwayat_kelas = [];
+    berubah = true;
+  }
+  if (!Array.isArray(db.kegiatan)) {
+    db.kegiatan = [];
+    berubah = true;
+  }
+  if (!Array.isArray(db.nilai)) {
+    db.nilai = [];
+    berubah = true;
+  }
+  if (berubah) simpanDbDemo(db);
   return db;
 }
 
@@ -1157,6 +1364,614 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
     const hasil = await prosesDemoBackend('ambilPenugasan', token, { id_ta: idTa });
     hasil.data.jumlah_ditambahkan = baru.length;
     return hasil;
+  }
+
+  // --- TAHAP 2B: DATA SISWA, RIWAYAT ROMBEL, MUTASI & NAIK KELAS ---
+  const normTanggalDemo = (val) => {
+    if (val === null || val === undefined || val === '') return '';
+    if (typeof val === 'number') {
+      const d = new Date(Math.round((val - 25569) * 86400000));
+      return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
+    }
+    const s = String(val).trim();
+    if (!s) return '';
+    let m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(s);
+    if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+    m = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/.exec(s);
+    if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    return null;
+  };
+
+  const ambilKonteksSiswaDemo = (idTa) => {
+    const daftarTa = [...(db.tahun_ajaran || [])].sort((a, b) => (a.aktif !== b.aktif ? (a.aktif ? -1 : 1) : b.nama.localeCompare(a.nama)));
+    const petaSemuaKelas = Object.fromEntries((db.kelas || []).map((k) => [k.id_kelas, k]));
+    const daftarKelasTa = (db.kelas || [])
+      .filter((k) => k.id_ta === idTa)
+      .sort((a, b) => (a.tingkat !== b.tingkat ? Number(a.tingkat) - Number(b.tingkat) : a.nama_kelas.localeCompare(b.nama_kelas)));
+    const petaKelasTaById = Object.fromEntries(daftarKelasTa.map((k) => [k.id_kelas, k]));
+    const petaKelasTaByNama = Object.fromEntries(daftarKelasTa.map((k) => [k.nama_kelas.toUpperCase(), k]));
+
+    const slotMultivarian = { '7': [], '8': [], '9': [] };
+    const daftarVarianPilihan = [];
+    const seenV = new Set();
+    for (const sl of db.mapel_slot || []) {
+      if (sl.id_ta !== idTa || !sl.aktif) continue;
+      const vList = (db.mapel_varian || []).filter((v) => v.id_slot === sl.id_slot);
+      if (vList.length > 1) {
+        if (slotMultivarian[sl.tingkat]) slotMultivarian[sl.tingkat].push({ ...sl, varian: vList });
+        for (const v of vList) {
+          if (!seenV.has(v.nama.toLowerCase())) {
+            seenV.add(v.nama.toLowerCase());
+            daftarVarianPilihan.push(v.nama);
+          }
+        }
+      }
+    }
+    return {
+      id_ta: idTa,
+      daftarTa,
+      petaSemuaKelas,
+      daftarKelasTa,
+      petaKelasTaById,
+      petaKelasTaByNama,
+      slotMultivarian,
+      daftarVarianPilihan: daftarVarianPilihan.length > 0 ? daftarVarianPilihan : ['Seni Budaya', 'Prakarya']
+    };
+  };
+
+  const selesaikanVarianDemo = (inputVarian, konteks, tingkat) => {
+    const mentah = String(inputVarian || '').trim();
+    const slotList = (tingkat && konteks.slotMultivarian[tingkat]) || [];
+    const wajib = slotList.length > 0;
+    const kandidat = slotList.length > 0
+      ? slotList.flatMap((s) => s.varian)
+      : konteks.daftarVarianPilihan.map((nm) => ({ nama: nm, singkatan: nm === 'Seni Budaya' ? 'SB' : nm }));
+    if (!mentah) {
+      if (wajib) return { valid: false, nilai: '', pesan: `Pilihan varian wajib diisi untuk tingkat ${tingkat}.` };
+      return { valid: true, nilai: '', pesan: '' };
+    }
+    const c = mentah.toLowerCase();
+    const cocok = kandidat.find((k) =>
+      k.nama.toLowerCase() === c ||
+      (k.singkatan && k.singkatan.toLowerCase() === c) ||
+      (c === 'seni' && k.nama.toLowerCase().includes('seni'))
+    );
+    if (cocok) return { valid: true, nilai: cocok.nama, pesan: '' };
+    if (wajib) return { valid: false, nilai: '', pesan: `Varian "${mentah}" tidak valid untuk tingkat ${tingkat}.` };
+    return { valid: true, nilai: mentah, pesan: '' };
+  };
+
+  const susunResponSiswaDemo = (idTa) => {
+    const konteks = ambilKonteksSiswaDemo(idTa);
+    const riwayatPerSiswa = {};
+    for (const rw of db.riwayat_kelas || []) {
+      if (!riwayatPerSiswa[rw.id_siswa]) riwayatPerSiswa[rw.id_siswa] = [];
+      riwayatPerSiswa[rw.id_siswa].push(rw);
+    }
+
+    const ringkasan = {
+      total_semua: 0,
+      total_aktif: 0,
+      total_keluar: 0,
+      total_lulus: 0,
+      belum_punya_kelas_di_ta: 0,
+      per_tingkat: { '7': 0, '8': 0, '9': 0 },
+      per_varian: {}
+    };
+
+    const daftar = (db.siswa || []).map((s) => {
+      const riw = riwayatPerSiswa[s.id_siswa] || [];
+      let penempatanTa = null;
+      let kelasAsal7 = '';
+      for (const r of riw) {
+        const kInfo = konteks.petaSemuaKelas[r.id_kelas];
+        if (kInfo && kInfo.tingkat === '7') kelasAsal7 = kInfo.nama_kelas;
+        if (r.id_ta === idTa) {
+          if (!r.tanggal_selesai || !penempatanTa) penempatanTa = r;
+          else if (penempatanTa.tanggal_selesai) penempatanTa = r;
+        }
+      }
+      const kAktif = penempatanTa ? (konteks.petaKelasTaById[penempatanTa.id_kelas] || null) : null;
+      const st = s.status || 'aktif';
+      ringkasan.total_semua += 1;
+      if (st === 'aktif') {
+        ringkasan.total_aktif += 1;
+        if (kAktif) ringkasan.per_tingkat[kAktif.tingkat] = (ringkasan.per_tingkat[kAktif.tingkat] || 0) + 1;
+        else ringkasan.belum_punya_kelas_di_ta += 1;
+        const kv = s.id_varian_pilihan || 'Belum dipilih';
+        ringkasan.per_varian[kv] = (ringkasan.per_varian[kv] || 0) + 1;
+      } else if (st === 'keluar') ringkasan.total_keluar += 1;
+      else if (st === 'lulus') ringkasan.total_lulus += 1;
+
+      return {
+        id_siswa: s.id_siswa,
+        nisn: s.nisn || '',
+        nis: s.nis || '',
+        nama: s.nama,
+        jenis_kelamin: s.jenis_kelamin,
+        tanggal_lahir: s.tanggal_lahir,
+        id_varian_pilihan: s.id_varian_pilihan || '',
+        status: st,
+        tanggal_masuk: s.tanggal_masuk || '',
+        tanggal_keluar: s.tanggal_keluar || '',
+        catatan: s.catatan || '',
+        id_kelas: kAktif ? kAktif.id_kelas : '',
+        nama_kelas: kAktif ? kAktif.nama_kelas : '',
+        tingkat: kAktif ? kAktif.tingkat : '',
+        rombel: kAktif ? kAktif.rombel : '',
+        kelas_asal_7: kelasAsal7,
+        jumlah_riwayat: riw.length
+      };
+    }).sort((a, b) => {
+      const ta = a.tingkat ? Number(a.tingkat) : 99;
+      const tb = b.tingkat ? Number(b.tingkat) : 99;
+      if (ta !== tb) return ta - tb;
+      if (a.nama_kelas !== b.nama_kelas) return a.nama_kelas.localeCompare(b.nama_kelas);
+      return a.nama.localeCompare(b.nama);
+    });
+
+    return {
+      id_ta: idTa,
+      tahun_ajaran: konteks.daftarTa,
+      kelas: konteks.daftarKelasTa,
+      slot_multivarian: konteks.slotMultivarian,
+      daftar_varian_pilihan: konteks.daftarVarianPilihan,
+      daftar,
+      ringkasan
+    };
+  };
+
+  if (aksi === 'ambilDaftarSiswa') {
+    if (!punyaAkses(['admin', 'standar_penilaian'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    return balasanSukses(susunResponSiswaDemo(selesaikanTa(data.id_ta)));
+  }
+
+  if (aksi === 'ambilDetailRiwayatSiswa') {
+    if (!punyaAkses(['admin', 'standar_penilaian'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const sis = (db.siswa || []).find((s) => s.id_siswa === data.id_siswa);
+    if (!sis) return balasanError('SISWA_TIDAK_DITEMUKAN', 'Data siswa tidak ditemukan.');
+    const petaTa = Object.fromEntries((db.tahun_ajaran || []).map((t) => [t.id_ta, t.nama]));
+    const petaKls = Object.fromEntries((db.kelas || []).map((k) => [k.id_kelas, k]));
+    const riwayat = (db.riwayat_kelas || [])
+      .filter((r) => r.id_siswa === sis.id_siswa)
+      .map((r) => {
+        const kl = petaKls[r.id_kelas] || {};
+        return { ...r, nama_ta: petaTa[r.id_ta] || r.id_ta, nama_kelas: kl.nama_kelas || r.id_kelas, tingkat: kl.tingkat || '', rombel: kl.rombel || '' };
+      });
+    const { pin_hash, ...siswaAman } = sis;
+    return balasanSukses({ siswa: siswaAman, riwayat });
+  }
+
+  if (aksi === 'simpanSiswa') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const idTa = selesaikanTa(data.id_ta);
+    const idSiswa = String(data.id_siswa || '').trim();
+    const nisn = String(data.nisn || '').trim();
+    const nis = String(data.nis || '').trim();
+    const nama = String(data.nama || '').trim();
+    const jk = String(data.jenis_kelamin || '').trim().toUpperCase();
+    const tglLahir = normTanggalDemo(data.tanggal_lahir);
+    const tglMasuk = normTanggalDemo(data.tanggal_masuk) || new Date().toISOString().slice(0, 10);
+    if (!nama || (!nisn && !nis) || !['L', 'P'].includes(jk) || !tglLahir) {
+      return balasanError('VALIDASI_GAGAL', 'Nama, minimal NISN/NIS, jenis kelamin, dan tanggal lahir wajib diisi valid.');
+    }
+    for (const s of db.siswa || []) {
+      if (s.id_siswa === idSiswa) continue;
+      if (nisn && s.nisn === nisn) return balasanError('NISN_DUPLIKAT', `NISN "${nisn}" sudah dipakai oleh ${s.nama}.`);
+      if (nis && s.nis === nis) return balasanError('NIS_DUPLIKAT', `NIS "${nis}" sudah dipakai oleh ${s.nama}.`);
+    }
+    const konteks = ambilKonteksSiswaDemo(idTa);
+    const kObj = data.id_kelas ? konteks.petaKelasTaById[data.id_kelas] : null;
+    const resVar = selesaikanVarianDemo(data.id_varian_pilihan, konteks, kObj ? kObj.tingkat : '');
+    if (!resVar.valid) return balasanError('VARIAN_WAJIB', resVar.pesan);
+
+    let catatan = String(data.catatan || '').trim();
+    if (data.sekolah_asal && !catatan.toLowerCase().includes(String(data.sekolah_asal).toLowerCase())) {
+      catatan = `Pindahan dari ${data.sekolah_asal}${catatan ? ` · ${catatan}` : ''}`;
+    }
+
+    const hariIni = new Date().toISOString().slice(0, 10);
+    let idFinal = idSiswa;
+    if (!idFinal) {
+      idFinal = buatIdDemo('SIS');
+      db.siswa.push({
+        id_siswa: idFinal, nisn, nis, nama, jenis_kelamin: jk, tanggal_lahir: tglLahir,
+        id_varian_pilihan: resVar.nilai, status: data.status || 'aktif',
+        tanggal_masuk: tglMasuk, tanggal_keluar: '', pin_hash: '', catatan
+      });
+    } else {
+      const target = db.siswa.find((s) => s.id_siswa === idFinal);
+      if (!target) return balasanError('SISWA_TIDAK_DITEMUKAN', 'Siswa tidak ditemukan.');
+      Object.assign(target, { nisn, nis, nama, jenis_kelamin: jk, tanggal_lahir: tglLahir, id_varian_pilihan: resVar.nilai, tanggal_masuk: tglMasuk, catatan });
+    }
+
+    if (kObj) {
+      const aktifRw = db.riwayat_kelas.find((r) => r.id_siswa === idFinal && r.id_ta === idTa && !r.tanggal_selesai);
+      if (aktifRw && aktifRw.id_kelas !== kObj.id_kelas) {
+        aktifRw.tanggal_selesai = hariIni;
+        aktifRw.catatan = `${aktifRw.catatan ? `${aktifRw.catatan} · ` : ''}Pindah ke ${kObj.nama_kelas}`;
+      }
+      if (!aktifRw || aktifRw.id_kelas !== kObj.id_kelas) {
+        db.riwayat_kelas.push({
+          id_siswa: idFinal, id_ta: idTa, id_kelas: kObj.id_kelas,
+          tanggal_mulai: tglMasuk, tanggal_selesai: '', id_batch: '',
+          catatan: data.sekolah_asal ? `Masuk/pindahan dari ${data.sekolah_asal}` : (idSiswa ? 'Perubahan kelas' : 'Penempatan awal')
+        });
+      }
+    }
+    simpanDbDemo(db);
+    return balasanSukses(susunResponSiswaDemo(idTa));
+  }
+
+  if (aksi === 'ubahStatusSiswa') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const sis = db.siswa.find((s) => s.id_siswa === data.id_siswa);
+    if (!sis) return balasanError('SISWA_TIDAK_DITEMUKAN', 'Siswa tidak ditemukan.');
+    const st = String(data.status || '').toLowerCase();
+    const alasan = String(data.alasan || '').trim();
+    const tgl = normTanggalDemo(data.tanggal_keluar) || new Date().toISOString().slice(0, 10);
+    if (st === 'keluar' && !alasan) return balasanError('VALIDASI_GAGAL', 'Alasan mutasi keluar wajib diisi.');
+    sis.status = st;
+    sis.tanggal_keluar = st === 'aktif' ? '' : tgl;
+    if (alasan) sis.catatan = `${sis.catatan ? `${sis.catatan} · ` : ''}${st === 'keluar' ? 'Keluar' : st}: ${alasan}`;
+    if (st === 'keluar' || st === 'lulus') {
+      for (const r of db.riwayat_kelas) {
+        if (r.id_siswa === sis.id_siswa && !r.tanggal_selesai) {
+          r.tanggal_selesai = tgl;
+          if (alasan) r.catatan = `${r.catatan ? `${r.catatan} · ` : ''}${st}: ${alasan}`;
+        }
+      }
+    }
+    simpanDbDemo(db);
+    return balasanSukses(susunResponSiswaDemo(selesaikanTa(data.id_ta)));
+  }
+
+  if (aksi === 'hapusSiswaPermanen') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const idS = data.id_siswa;
+    if ((db.nilai || []).some((n) => n.id_siswa === idS) || (db.riwayat_kelas || []).some((r) => r.id_siswa === idS)) {
+      return balasanError('SISWA_PUNYA_RIWAYAT', 'Siswa ini memiliki riwayat kelas atau nilai sehingga tidak dapat dihapus permanen.');
+    }
+    db.siswa = db.siswa.filter((s) => s.id_siswa !== idS);
+    simpanDbDemo(db);
+    return balasanSukses(susunResponSiswaDemo(selesaikanTa(data.id_ta)));
+  }
+
+  if (aksi === 'imporSiswaMassal') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const idTa = selesaikanTa(data.id_ta);
+    const konteks = ambilKonteksSiswaDemo(idTa);
+    const baris = Array.isArray(data.baris) ? data.baris : [];
+    if (baris.length === 0) return balasanError('IMPOR_KOSONG', 'Data impor kosong.');
+
+    const byNisn = new Map(db.siswa.filter((s) => s.nisn).map((s) => [s.nisn, s]));
+    const byNis = new Map(db.siswa.filter((s) => s.nis).map((s) => [s.nis, s]));
+    const seenNisn = new Set();
+    const seenNis = new Set();
+    const galat = [];
+    const rencana = [];
+    const hariIni = new Date().toISOString().slice(0, 10);
+
+    for (let i = 0; i < baris.length; i++) {
+      const b = baris[i];
+      const no = b.nomor_baris || i + 2;
+      const nisn = String(b.nisn || '').trim();
+      const nis = String(b.nis || '').trim();
+      const nama = String(b.nama || '').trim();
+      const jk = String(b.jenis_kelamin || '').trim().toUpperCase();
+      const tglLahir = normTanggalDemo(b.tanggal_lahir);
+      const tglMasuk = normTanggalDemo(b.tanggal_masuk) || hariIni;
+      const nmKelas = String(b.nama_kelas || '').trim().toUpperCase();
+      const kObj = nmKelas ? konteks.petaKelasTaByNama[nmKelas] : null;
+      const err = [];
+      if (!nama) err.push('Nama kosong');
+      if (!nisn && !nis) err.push('NISN/NIS kosong');
+      if (!['L', 'P'].includes(jk)) err.push('JK harus L/P');
+      if (!tglLahir) err.push('Tanggal lahir tidak valid');
+      if (nisn && seenNisn.has(nisn)) err.push(`Duplikat NISN ${nisn}`);
+      if (nis && seenNis.has(nis)) err.push(`Duplikat NIS ${nis}`);
+      if (nisn) seenNisn.add(nisn);
+      if (nis) seenNis.add(nis);
+      const ex1 = nisn ? byNisn.get(nisn) : null;
+      const ex2 = nis ? byNis.get(nis) : null;
+      if (ex1 && ex2 && ex1.id_siswa !== ex2.id_siswa) err.push('NISN & NIS konflik');
+      const ex = ex1 || ex2;
+      if (nmKelas && !kObj) err.push(`Kelas "${b.nama_kelas}" tidak dikenal`);
+      if (!nmKelas && !ex) err.push('Kelas wajib diisi untuk siswa baru');
+      const resV = selesaikanVarianDemo(b.varian, konteks, kObj ? kObj.tingkat : '');
+      if (!resV.valid) err.push(resV.pesan);
+      if (err.length > 0) galat.push(`Baris ${no}: ${err.join('; ')}`);
+      else rencana.push({ ex, nisn, nis, nama, jk, tglLahir, tglMasuk, kObj, varian: resV.nilai || (ex ? ex.id_varian_pilihan : ''), catatan: String(b.catatan || '').trim() });
+    }
+    if (galat.length > 0) return balasanError('VALIDASI_IMPOR_GAGAL', galat.slice(0, 6).join('\n'));
+
+    const idBatch = buatIdDemo('IMP');
+    let jumlah_ditambah = 0;
+    let jumlah_diperbarui = 0;
+    for (const op of rencana) {
+      let idS;
+      if (op.ex) {
+        idS = op.ex.id_siswa;
+        Object.assign(op.ex, {
+          nisn: op.nisn || op.ex.nisn, nis: op.nis || op.ex.nis, nama: op.nama,
+          jenis_kelamin: op.jk, tanggal_lahir: op.tglLahir, id_varian_pilihan: op.varian,
+          catatan: op.catatan !== '' ? op.catatan : op.ex.catatan
+        });
+        jumlah_diperbarui += 1;
+      } else {
+        idS = buatIdDemo('SIS');
+        db.siswa.push({
+          id_siswa: idS, nisn: op.nisn, nis: op.nis, nama: op.nama, jenis_kelamin: op.jk,
+          tanggal_lahir: op.tglLahir, id_varian_pilihan: op.varian, status: 'aktif',
+          tanggal_masuk: op.tglMasuk, tanggal_keluar: '', pin_hash: '', catatan: op.catatan
+        });
+        jumlah_ditambah += 1;
+      }
+      if (op.kObj) {
+        const aktifRw = db.riwayat_kelas.find((r) => r.id_siswa === idS && r.id_ta === idTa && !r.tanggal_selesai);
+        if (aktifRw && aktifRw.id_kelas !== op.kObj.id_kelas) {
+          aktifRw.tanggal_selesai = hariIni;
+        }
+        if (!aktifRw || aktifRw.id_kelas !== op.kObj.id_kelas) {
+          db.riwayat_kelas.push({
+            id_siswa: idS, id_ta: idTa, id_kelas: op.kObj.id_kelas,
+            tanggal_mulai: op.tglMasuk, tanggal_selesai: '', id_batch: idBatch, catatan: 'Impor Excel siswa'
+          });
+        }
+      }
+    }
+    simpanDbDemo(db);
+    const res = susunResponSiswaDemo(idTa);
+    res.hasil_impor = { id_batch: idBatch, jumlah_ditambah, jumlah_diperbarui };
+    return balasanSukses(res);
+  }
+
+  if (aksi === 'terapkanVarianMassal') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const idTa = selesaikanTa(data.id_ta);
+    const setK = new Set(data.daftar_id_kelas || []);
+    const konteks = ambilKonteksSiswaDemo(idTa);
+    const setSis = new Set(db.riwayat_kelas.filter((r) => r.id_ta === idTa && !r.tanggal_selesai && setK.has(r.id_kelas)).map((r) => r.id_siswa));
+    let jml = 0;
+    for (const s of db.siswa) {
+      if (setSis.has(s.id_siswa) && s.status === 'aktif') {
+        s.id_varian_pilihan = String(data.varian || '').trim();
+        jml += 1;
+      }
+    }
+    if (jml === 0) return balasanError('SISWA_KELAS_KOSONG', 'Tidak ada siswa aktif di kelas terpilih.');
+    simpanDbDemo(db);
+    const res = susunResponSiswaDemo(idTa);
+    res.hasil_varian = { varian: data.varian, jumlah_diperbarui: jml, daftar_kelas: [...setK].map((id) => (konteks.petaKelasTaById[id] || {}).nama_kelas || id) };
+    return balasanSukses(res);
+  }
+
+  if (aksi === 'pratinjauNaikKelas') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const { id_ta_sumber, id_ta_tujuan, mode, tingkat_manual = '7', pemetaan_impor = [], penempatan_manual = [] } = data;
+    if (mode !== '9_ke_lulus' && (!id_ta_tujuan || id_ta_tujuan === id_ta_sumber)) {
+      return balasanError('VALIDASI_GAGAL', 'Pilih tahun ajaran tujuan yang berbeda dari tahun ajaran asal.');
+    }
+    const kSumber = ambilKonteksSiswaDemo(id_ta_sumber);
+    const kTujuan = mode === '9_ke_lulus' ? kSumber : ambilKonteksSiswaDemo(id_ta_tujuan);
+    const petaManual = new Map((penempatan_manual || []).map((p) => [p.id_siswa, p.id_kelas_tujuan]));
+    const sudahDiTujuan = new Set(
+      mode === '9_ke_lulus' ? [] : db.riwayat_kelas.filter((r) => r.id_ta === id_ta_tujuan && !r.tanggal_selesai).map((r) => r.id_siswa)
+    );
+
+    const kumpulkan = (tg) => {
+      const hasil = [];
+      for (const s of db.siswa) {
+        if (s.status !== 'aktif') continue;
+        const riw = db.riwayat_kelas.filter((r) => r.id_siswa === s.id_siswa);
+        let klsAsal = null;
+        let kls7 = null;
+        for (const r of riw) {
+          const ki = kSumber.petaSemuaKelas[r.id_kelas];
+          if (!ki) continue;
+          if (ki.tingkat === '7') kls7 = ki;
+          if (r.id_ta === id_ta_sumber && !r.tanggal_selesai) klsAsal = ki;
+        }
+        if (klsAsal && (!tg || klsAsal.tingkat === tg)) hasil.push({ siswa: s, kelas_asal: klsAsal, kelas_7: kls7 });
+      }
+      return hasil;
+    };
+
+    const siap_diproses = [];
+    const perlu_penempatan_manual = [];
+    const galat_impor = [];
+    let daftar_kelas_tujuan = [];
+
+    if (mode === '7_ke_8') {
+      daftar_kelas_tujuan = kTujuan.daftarKelasTa.filter((k) => k.tingkat === '8');
+      const kand = kumpulkan('7');
+      const byNisn = new Map(kand.filter((c) => c.siswa.nisn).map((c) => [c.siswa.nisn, c]));
+      const byNis = new Map(kand.filter((c) => c.siswa.nis).map((c) => [c.siswa.nis, c]));
+      const k8Map = new Map(daftar_kelas_tujuan.map((k) => [k.nama_kelas.toUpperCase(), k]));
+      const mapped = new Set();
+
+      for (const row of pemetaan_impor) {
+        const c = (row.nisn ? byNisn.get(row.nisn) : null) || (row.nis ? byNis.get(row.nis) : null);
+        if (!c) { galat_impor.push(`Baris ${row.nomor_baris}: Siswa "${row.nisn || row.nis}" bukan kelas 7 aktif di TA asal.`); continue; }
+        if (mapped.has(c.siswa.id_siswa)) { galat_impor.push(`Baris ${row.nomor_baris}: Duplikat siswa "${c.siswa.nama}".`); continue; }
+        const k8 = k8Map.get(String(row.nama_kelas_tujuan || '').toUpperCase());
+        if (!k8) { galat_impor.push(`Baris ${row.nomor_baris}: Kelas tujuan "${row.nama_kelas_tujuan}" bukan kelas 8 di TA tujuan.`); continue; }
+        if (sudahDiTujuan.has(c.siswa.id_siswa)) { galat_impor.push(`Baris ${row.nomor_baris}: "${c.siswa.nama}" sudah ditempatkan di TA tujuan.`); continue; }
+        mapped.add(c.siswa.id_siswa);
+        siap_diproses.push({ id_siswa: c.siswa.id_siswa, nisn: c.siswa.nisn, nis: c.siswa.nis, nama: c.siswa.nama, varian: c.siswa.id_varian_pilihan, kelas_asal: c.kelas_asal.nama_kelas, id_kelas_tujuan: k8.id_kelas, kelas_tujuan: k8.nama_kelas, sumber_pemetaan: 'Impor Excel (Acak)' });
+      }
+      for (const c of kand) {
+        if (mapped.has(c.siswa.id_siswa) || sudahDiTujuan.has(c.siswa.id_siswa)) continue;
+        const kMan = petaManual.has(c.siswa.id_siswa) ? kTujuan.petaKelasTaById[petaManual.get(c.siswa.id_siswa)] : null;
+        if (kMan && kMan.tingkat === '8') {
+          siap_diproses.push({ id_siswa: c.siswa.id_siswa, nisn: c.siswa.nisn, nis: c.siswa.nis, nama: c.siswa.nama, varian: c.siswa.id_varian_pilihan, kelas_asal: c.kelas_asal.nama_kelas, id_kelas_tujuan: kMan.id_kelas, kelas_tujuan: kMan.nama_kelas, sumber_pemetaan: 'Penempatan Manual' });
+        } else {
+          perlu_penempatan_manual.push({ id_siswa: c.siswa.id_siswa, nisn: c.siswa.nisn, nis: c.siswa.nis, nama: c.siswa.nama, varian: c.siswa.id_varian_pilihan, kelas_asal: c.kelas_asal.nama_kelas, alasan: pemetaan_impor.length > 0 ? 'Tidak tercantum dalam berkas Excel kelas 8' : 'Menunggu impor Excel atau penempatan manual' });
+        }
+      }
+    } else if (mode === '8_ke_9') {
+      daftar_kelas_tujuan = kTujuan.daftarKelasTa.filter((k) => k.tingkat === '9');
+      const k9ByRombel = new Map(daftar_kelas_tujuan.map((k) => [k.rombel, k]));
+      for (const c of kumpulkan('8')) {
+        if (sudahDiTujuan.has(c.siswa.id_siswa)) continue;
+        const kMan = petaManual.has(c.siswa.id_siswa) ? kTujuan.petaKelasTaById[petaManual.get(c.siswa.id_siswa)] : null;
+        if (kMan && kMan.tingkat === '9') {
+          siap_diproses.push({ id_siswa: c.siswa.id_siswa, nisn: c.siswa.nisn, nis: c.siswa.nis, nama: c.siswa.nama, varian: c.siswa.id_varian_pilihan, kelas_asal: c.kelas_asal.nama_kelas, id_kelas_tujuan: kMan.id_kelas, kelas_tujuan: kMan.nama_kelas, sumber_pemetaan: 'Penempatan Manual' });
+        } else if (c.kelas_7 && k9ByRombel.has(c.kelas_7.rombel)) {
+          const k9 = k9ByRombel.get(c.kelas_7.rombel);
+          siap_diproses.push({ id_siswa: c.siswa.id_siswa, nisn: c.siswa.nisn, nis: c.siswa.nis, nama: c.siswa.nama, varian: c.siswa.id_varian_pilihan, kelas_asal: c.kelas_asal.nama_kelas, id_kelas_tujuan: k9.id_kelas, kelas_tujuan: k9.nama_kelas, sumber_pemetaan: `Otomatis dari ${c.kelas_7.nama_kelas}` });
+        } else {
+          perlu_penempatan_manual.push({ id_siswa: c.siswa.id_siswa, nisn: c.siswa.nisn, nis: c.siswa.nis, nama: c.siswa.nama, varian: c.siswa.id_varian_pilihan, kelas_asal: c.kelas_asal.nama_kelas, alasan: !c.kelas_7 ? 'Siswa pindahan (tidak memiliki riwayat kelas 7)' : `Kelas tujuan 9${c.kelas_7.rombel} belum dibuat pada TA tujuan` });
+        }
+      }
+    } else if (mode === '9_ke_lulus') {
+      for (const c of kumpulkan('9')) {
+        siap_diproses.push({ id_siswa: c.siswa.id_siswa, nisn: c.siswa.nisn, nis: c.siswa.nis, nama: c.siswa.nama, varian: c.siswa.id_varian_pilihan, kelas_asal: c.kelas_asal.nama_kelas, id_kelas_tujuan: '', kelas_tujuan: 'Lulus', sumber_pemetaan: 'Kelulusan tingkat 9' });
+      }
+    } else if (mode === 'manual') {
+      daftar_kelas_tujuan = kTujuan.daftarKelasTa;
+      for (const c of kumpulkan(tingkat_manual === 'semua' ? '' : tingkat_manual)) {
+        if (sudahDiTujuan.has(c.siswa.id_siswa)) continue;
+        const kMan = petaManual.has(c.siswa.id_siswa) ? kTujuan.petaKelasTaById[petaManual.get(c.siswa.id_siswa)] : null;
+        if (kMan) {
+          siap_diproses.push({ id_siswa: c.siswa.id_siswa, nisn: c.siswa.nisn, nis: c.siswa.nis, nama: c.siswa.nama, varian: c.siswa.id_varian_pilihan, kelas_asal: c.kelas_asal.nama_kelas, id_kelas_tujuan: kMan.id_kelas, kelas_tujuan: kMan.nama_kelas, sumber_pemetaan: 'Penempatan Manual' });
+        } else {
+          perlu_penempatan_manual.push({ id_siswa: c.siswa.id_siswa, nisn: c.siswa.nisn, nis: c.siswa.nis, nama: c.siswa.nama, varian: c.siswa.id_varian_pilihan, kelas_asal: c.kelas_asal.nama_kelas, alasan: 'Pilih kelas tujuan secara manual' });
+        }
+      }
+    }
+
+    const petaRing = {};
+    for (const s of siap_diproses) {
+      const k = s.kelas_tujuan || 'Lulus';
+      if (!petaRing[k]) petaRing[k] = { nama_kelas_tujuan: k, jumlah: 0, varian: {}, asal: {} };
+      petaRing[k].jumlah += 1;
+      const v = s.varian || 'Belum dipilih';
+      petaRing[k].varian[v] = (petaRing[k].varian[v] || 0) + 1;
+      petaRing[k].asal[s.kelas_asal] = (petaRing[k].asal[s.kelas_asal] || 0) + 1;
+    }
+    const ringkasan_kelas = Object.values(petaRing).sort((a, b) => a.nama_kelas_tujuan.localeCompare(b.nama_kelas_tujuan)).map((g) => ({
+      nama_kelas_tujuan: g.nama_kelas_tujuan,
+      jumlah: g.jumlah,
+      rincian_varian: Object.entries(g.varian).map(([k, v]) => `${k}: ${v}`).join(', '),
+      daftar_asal: Object.entries(g.asal).sort().map(([k, v]) => `${k} (${v})`).join(', '),
+      jumlah_jenis_varian: Object.keys(g.varian).length
+    }));
+    const peringatan_varian = mode === '9_ke_lulus' ? [] : ringkasan_kelas.filter((r) => r.jumlah_jenis_varian > 1).map((r) => `Kelas ${r.nama_kelas_tujuan} memiliki campuran varian (${r.rincian_varian}).`);
+
+    return balasanSukses({ mode, id_ta_sumber, id_ta_tujuan, siap_diproses, perlu_penempatan_manual, galat_impor, peringatan_varian, ringkasan_kelas, daftar_kelas_tujuan });
+  }
+
+  if (aksi === 'eksekusiNaikKelas') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const { id_ta_sumber, id_ta_tujuan, mode, daftar_penempatan = [], catatan = '' } = data;
+    if (daftar_penempatan.length === 0) return balasanError('PENEMPATAN_KOSONG', 'Daftar penempatan kosong.');
+    const idBatch = buatIdDemo('BCH');
+    const hariIni = new Date().toISOString().slice(0, 10);
+    const setIds = new Set(daftar_penempatan.map((p) => p.id_siswa));
+
+    for (const r of db.riwayat_kelas) {
+      if (setIds.has(r.id_siswa) && r.id_ta === id_ta_sumber && !r.tanggal_selesai) {
+        r.tanggal_selesai = hariIni;
+        r.catatan = `${r.catatan ? `${r.catatan} ` : ''}${mode === '9_ke_lulus' ? `[lulus:${idBatch}]` : `[tutup:${idBatch}]`}`;
+        if (mode === '9_ke_lulus') r.id_batch = idBatch;
+      }
+    }
+    if (mode === '9_ke_lulus') {
+      for (const s of db.siswa) {
+        if (setIds.has(s.id_siswa)) {
+          s.status = 'lulus';
+          s.tanggal_keluar = hariIni;
+          s.catatan = `${s.catatan ? `${s.catatan} · ` : ''}Lulus (${catatan || idBatch})`;
+        }
+      }
+    } else {
+      for (const p of daftar_penempatan) {
+        db.riwayat_kelas.push({
+          id_siswa: p.id_siswa, id_ta: id_ta_tujuan, id_kelas: p.id_kelas_tujuan,
+          tanggal_mulai: hariIni, tanggal_selesai: '', id_batch: idBatch,
+          catatan: catatan || `Naik kelas ${mode.replace(/_/g, ' ')}`
+        });
+      }
+    }
+    db.log.push({
+      waktu: new Date().toISOString().replace('T', ' ').slice(0, 19),
+      id_pengguna: sesi.id_pengguna,
+      aksi: 'NAIK_KELAS_BATCH',
+      rincian: JSON.stringify({ id_batch: idBatch, mode, id_ta_sumber, id_ta_tujuan: mode === '9_ke_lulus' ? '' : id_ta_tujuan, jumlah: daftar_penempatan.length, oleh: sesi.nama_lengkap, catatan, id_siswa_list: [...setIds] })
+    });
+    simpanDbDemo(db);
+    const listBatch = await prosesDemoBackend('ambilRiwayatBatchNaikKelas', token, {});
+    return balasanSukses({ id_batch: idBatch, jumlah_diproses: daftar_penempatan.length, riwayat_batch: listBatch.data.daftar });
+  }
+
+  if (aksi === 'ambilRiwayatBatchNaikKelas') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const petaTa = Object.fromEntries((db.tahun_ajaran || []).map((t) => [t.id_ta, t.nama]));
+    const batalMap = {};
+    for (const lg of db.log || []) {
+      if (lg.aksi === 'BATAL_BATCH_NAIK_KELAS') {
+        try { const b = JSON.parse(lg.rincian); batalMap[b.id_batch] = lg.waktu; } catch {}
+      }
+    }
+    const daftar = [];
+    for (let i = (db.log || []).length - 1; i >= 0; i--) {
+      const lg = db.log[i];
+      if (lg.aksi !== 'NAIK_KELAS_BATCH') continue;
+      try {
+        const info = JSON.parse(lg.rincian);
+        const sudahBatal = Boolean(batalMap[info.id_batch]);
+        daftar.push({
+          id_batch: info.id_batch, mode: info.mode,
+          id_ta_sumber: info.id_ta_sumber, nama_ta_sumber: petaTa[info.id_ta_sumber] || '-',
+          id_ta_tujuan: info.id_ta_tujuan, nama_ta_tujuan: info.mode === '9_ke_lulus' ? 'Lulus' : (petaTa[info.id_ta_tujuan] || '-'),
+          jumlah_siswa: info.jumlah, waktu: lg.waktu, oleh: info.oleh, catatan: info.catatan || '',
+          status: sudahBatal ? 'dibatalkan' : 'aktif',
+          bisa_dibatalkan: !sudahBatal,
+          alasan_tidak_bisa: sudahBatal ? `Dibatalkan pada ${batalMap[info.id_batch]}` : ''
+        });
+      } catch {}
+    }
+    return balasanSukses({ daftar });
+  }
+
+  if (aksi === 'batalBatchNaikKelas') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const idBatch = String(data.id_batch || '').trim();
+    const lg = (db.log || []).find((l) => l.aksi === 'NAIK_KELAS_BATCH' && l.rincian.includes(idBatch));
+    if (!lg) return balasanError('BATCH_TIDAK_DITEMUKAN', 'Batch tidak ditemukan.');
+    const info = JSON.parse(lg.rincian);
+    if (info.mode !== '9_ke_lulus' && info.id_ta_tujuan) {
+      const kegTujuan = new Set((db.kegiatan || []).filter((k) => k.id_ta === info.id_ta_tujuan).map((k) => k.id_kegiatan));
+      if ((db.nilai || []).some((n) => kegTujuan.has(n.id_kegiatan))) {
+        return balasanError('BATAL_BATCH_DITOLAK', 'Batch tidak dapat dibatalkan karena sudah ada data nilai di tahun ajaran tujuan.');
+      }
+    }
+    if (info.mode === '9_ke_lulus') {
+      const setS = new Set(info.id_siswa_list || []);
+      for (const s of db.siswa) {
+        if (setS.has(s.id_siswa)) { s.status = 'aktif'; s.tanggal_keluar = ''; }
+      }
+      for (const r of db.riwayat_kelas) {
+        if (r.id_batch === idBatch) {
+          r.tanggal_selesai = '';
+          r.id_batch = '';
+          r.catatan = String(r.catatan || '').replace(`[lulus:${idBatch}]`, '').trim();
+        }
+      }
+    } else {
+      db.riwayat_kelas = db.riwayat_kelas.filter((r) => r.id_batch !== idBatch);
+      for (const r of db.riwayat_kelas) {
+        if (String(r.catatan || '').includes(`[tutup:${idBatch}]`)) {
+          r.tanggal_selesai = '';
+          r.catatan = r.catatan.replace(`[tutup:${idBatch}]`, '').trim();
+        }
+      }
+    }
+    db.log.push({ waktu: new Date().toISOString().replace('T', ' ').slice(0, 19), id_pengguna: sesi.id_pengguna, aksi: 'BATAL_BATCH_NAIK_KELAS', rincian: JSON.stringify({ id_batch: idBatch }) });
+    simpanDbDemo(db);
+    const listBatch = await prosesDemoBackend('ambilRiwayatBatchNaikKelas', token, {});
+    return balasanSukses({ id_batch: idBatch, riwayat_batch: listBatch.data.daftar });
   }
 
   return balasanError('AKSI_TIDAK_DIKENAL', `Aksi "${aksi}" tidak dikenali.`);
