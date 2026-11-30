@@ -12,6 +12,7 @@ import {
   inisialisasiPenanganSesiHabis,
   keluarAplikasi,
   muatPengaturanPublik,
+  pulihkanSesi,
   punyaPeran,
   sudahMasuk
 } from './auth.js';
@@ -226,6 +227,11 @@ function renderKerangkaDanHalaman(rute, parameter) {
 
   // Pemilih Tema di Topbar
   const panelTema = buatElemen('div', { className: 'panel-tema', hidden: true });
+  // Hentikan propagasi klik di dalam popover tema agar saat isi panel dirender ulang
+  // tombol yang baru dilepas dari DOM tidak dianggap sebagai klik di luar panel
+  panelTema.addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
 
   function isiPanelTema() {
     bersihkan(panelTema);
@@ -391,6 +397,33 @@ function renderKerangkaDanHalaman(rute, parameter) {
 }
 
 /**
+ * Memperbarui merek dan logo di sidebar secara langsung tanpa merender ulang halaman aktif.
+ */
+function segarkanMerekSidebar() {
+  const pengaturan = ambilPengaturanSekolah();
+  const elNamaApp = akar.querySelector('.nama-aplikasi');
+  const elNamaSekolah = akar.querySelector('.nama-sekolah-kecil');
+  const kotakLogo = akar.querySelector('.logo-sidebar');
+
+  if (elNamaApp) elNamaApp.textContent = pengaturan.nama_aplikasi || 'E-Nilai';
+  if (elNamaSekolah) elNamaSekolah.textContent = pengaturan.nama_sekolah || '';
+  if (kotakLogo) {
+    bersihkan(kotakLogo);
+    if (apakahLogoDataUriAman(pengaturan.logo_data_uri)) {
+      kotakLogo.appendChild(
+        buatElemen('img', {
+          src: pengaturan.logo_data_uri,
+          alt: 'Logo'
+        })
+      );
+    } else {
+      kotakLogo.appendChild(ikonLucide('graduation-cap'));
+      segarkanIkon(kotakLogo);
+    }
+  }
+}
+
+/**
  * Merender halaman sesuai rute hash saat ini.
  */
 function renderRuteSaatIni() {
@@ -416,20 +449,26 @@ function renderRuteSaatIni() {
 async function mulaiAplikasi() {
   terapkanTemaSekarang();
 
-  inisialisasiPenanganSesiHabis((pesan) => {
-    tampilkanToast(pesan || 'Sesi berakhir. Silakan masuk kembali.', 'bahaya');
-    navigasiKe('#login');
-  });
-
   try {
     await muatPengaturanPublik();
   } catch {
     // Jika server tidak terjangkau saat awal, tetap tampilkan halaman login dengan setelan standar
   }
 
+  // Pulihkan sesi sebelum mendaftarkan penangan sesi kedaluwarsa dan merender rute awal
+  await pulihkanSesi();
+
+  inisialisasiPenanganSesiHabis((pesan) => {
+    tampilkanToast(pesan || 'Sesi berakhir. Silakan masuk kembali.', 'bahaya');
+    navigasiKe('#login');
+  });
+
   window.addEventListener('hashchange', renderRuteSaatIni);
-  berlanggananAuth(() => {
-    // Segarkan shell hanya bila pengguna sudah masuk dan berada di halaman berkerangka
+  berlanggananAuth((kejadian) => {
+    if (kejadian && kejadian.jenis === 'pengaturan') {
+      segarkanMerekSidebar();
+      return;
+    }
     if (sudahMasuk() && window.location.hash !== '#login') {
       renderRuteSaatIni();
     }

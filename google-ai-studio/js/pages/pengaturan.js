@@ -127,10 +127,12 @@ export async function renderHalamanPengaturan(wadah) {
   wadah.appendChild(muatEl);
 
   try {
-    await muatPengaturanLengkap();
+    await muatPengaturanLengkap(false);
   } catch {
     // Tetap gunakan cache lokal di auth jika server lambat, tampilkan info
   }
+
+  if (!wadah.isConnected) return;
 
   bersihkan(wadah);
   const awal = ambilPengaturanSekolah();

@@ -8,8 +8,30 @@
 import { panggilApi, aturPenanganSesiHabis } from './api.js';
 import { setBawaanSekolah } from './theme.js';
 
+const KUNCI_TOKEN_SESI = 'enilai_token_sesi_v1';
+
+function simpanTokenSesi(token) {
+  try {
+    if (token) {
+      sessionStorage.setItem(KUNCI_TOKEN_SESI, token);
+    } else {
+      sessionStorage.removeItem(KUNCI_TOKEN_SESI);
+    }
+  } catch {
+    // Abaikan bila browser memblokir sessionStorage
+  }
+}
+
+function bacaTokenSesi() {
+  try {
+    return sessionStorage.getItem(KUNCI_TOKEN_SESI) || '';
+  } catch {
+    return '';
+  }
+}
+
 const statusAuth = {
-  token: '',
+  token: bacaTokenSesi(),
   pengguna: null,
   pengaturan: {
     nama_aplikasi: 'E-Nilai',
@@ -36,9 +58,9 @@ export function berlanggananAuth(fn) {
   return () => pendengar.delete(fn);
 }
 
-function beritahuPerubahan() {
+function beritahuPerubahan(kejadian = { jenis: 'sesi' }) {
   for (const fn of pendengar) {
-    fn();
+    fn(kejadian);
   }
 }
 
@@ -78,13 +100,16 @@ export function punyaSalahSatuPeran(daftarPeran) {
   return daftarPeran.some((p) => punyaPeran(p));
 }
 
-export function bersihkanSesi() {
+export function bersihkanSesi(beritahu = true) {
   statusAuth.token = '';
   statusAuth.pengguna = null;
-  beritahuPerubahan();
+  simpanTokenSesi('');
+  if (beritahu) {
+    beritahuPerubahan({ jenis: 'sesi' });
+  }
 }
 
-export function perbaruiPengaturanLokal(pengaturanBaru) {
+export function perbaruiPengaturanLokal(pengaturanBaru, beritahu = false) {
   statusAuth.pengaturan = {
     ...statusAuth.pengaturan,
     ...(pengaturanBaru || {})
@@ -96,40 +121,77 @@ export function perbaruiPengaturanLokal(pengaturanBaru) {
   if (statusAuth.pengaturan.nama_aplikasi) {
     document.title = `${statusAuth.pengaturan.nama_aplikasi} — ${statusAuth.pengaturan.nama_sekolah || 'Sistem Pengolahan Nilai'}`;
   }
-  beritahuPerubahan();
+  if (beritahu) {
+    beritahuPerubahan({ jenis: 'pengaturan' });
+  }
 }
 
 export async function muatPengaturanPublik() {
   const data = await panggilApi('ambilPengaturanPublik', {}, '');
-  perbaruiPengaturanLokal(data);
+  perbaruiPengaturanLokal(data, false);
   return statusAuth.pengaturan;
 }
 
-export async function muatPengaturanLengkap() {
+export async function muatPengaturanLengkap(beritahu = false) {
   const data = await panggilApi('ambilPengaturan', {}, statusAuth.token);
-  perbaruiPengaturanLokal(data);
+  perbaruiPengaturanLokal(data, beritahu);
   return statusAuth.pengaturan;
 }
 
 export async function simpanPengaturanSekolah(payload) {
   const data = await panggilApi('simpanPengaturan', payload, statusAuth.token);
-  perbaruiPengaturanLokal(data);
+  perbaruiPengaturanLokal(data, true);
   return statusAuth.pengaturan;
+}
+
+/**
+ * Memulihkan sesi dari token di sessionStorage saat halaman dimuat ulang (refresh).
+ * Token divalidasi langsung ke server melalui aksi cekSesi.
+ * @return {Promise<boolean>}
+ */
+export async function pulihkanSesi() {
+  const tokenTersimpan = bacaTokenSesi();
+  if (!tokenTersimpan) {
+    bersihkanSesi(false);
+    return false;
+  }
+
+  statusAuth.token = tokenTersimpan;
+  try {
+    const hasil = await panggilApi('cekSesi', {}, tokenTersimpan);
+    statusAuth.pengguna = hasil.pengguna || null;
+    if (!statusAuth.pengguna) {
+      bersihkanSesi(false);
+      return false;
+    }
+    if (!statusAuth.pengguna.wajib_ganti_password) {
+      try {
+        await muatPengaturanLengkap(false);
+      } catch {
+        // Tetap lanjutkan sesi jika pengaturan tambahan gagal dimuat sementara
+      }
+    }
+    return true;
+  } catch {
+    bersihkanSesi(false);
+    return false;
+  }
 }
 
 export async function masukDenganKredensial(username, password) {
   const hasil = await panggilApi('login', { username, password }, '');
   statusAuth.token = hasil.token || '';
   statusAuth.pengguna = hasil.pengguna || null;
+  simpanTokenSesi(statusAuth.token);
 
   if (statusAuth.pengguna && !statusAuth.pengguna.wajib_ganti_password) {
     try {
-      await muatPengaturanLengkap();
+      await muatPengaturanLengkap(false);
     } catch {
       // Tetap lanjutkan masuk jika pengaturan tambahan gagal dimuat sementara
     }
   }
-  beritahuPerubahan();
+  beritahuPerubahan({ jenis: 'sesi' });
   return statusAuth.pengguna;
 }
 
@@ -145,17 +207,17 @@ export async function kirimGantiPassword(passwordLama, passwordBaru, konfirmasiP
   );
   statusAuth.pengguna = hasil.pengguna || statusAuth.pengguna;
   try {
-    await muatPengaturanLengkap();
+    await muatPengaturanLengkap(false);
   } catch {
     // Abaikan jika gagal sementara
   }
-  beritahuPerubahan();
+  beritahuPerubahan({ jenis: 'sesi' });
   return hasil;
 }
 
 export async function keluarAplikasi() {
   const tokenSaatIni = statusAuth.token;
-  bersihkanSesi();
+  bersihkanSesi(true);
   if (tokenSaatIni) {
     try {
       await panggilApi('logout', {}, tokenSaatIni);
@@ -167,7 +229,7 @@ export async function keluarAplikasi() {
 
 export function inisialisasiPenanganSesiHabis(onKedaluwarsa) {
   aturPenanganSesiHabis((pesan) => {
-    bersihkanSesi();
+    bersihkanSesi(true);
     if (typeof onKedaluwarsa === 'function') {
       onKedaluwarsa(pesan);
     }
