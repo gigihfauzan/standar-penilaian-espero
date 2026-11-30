@@ -1,0 +1,16 @@
+/* Tahap 3A: kartu kegiatan, tabel KKTP, panel standar penilaian. Memakai token dari tema.css. */
+.grid-kegiatan { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; }
+.kartu-kegiatan { margin: 0; display: flex; flex-direction: column; gap: .55rem; }
+.kartu-kegiatan h2 { margin: 0; font-size: 1.1rem; }
+.rincian { display: grid; grid-template-columns: auto 1fr; gap: .2rem .8rem; margin: 0; font-size: .92rem; }
+.rincian dt { color: var(--teks-redup); }
+.rincian dd { margin: 0; }
+.aksi-kartu { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: auto; padding-top: .6rem; }
+.status-input { font-size: .9rem; padding: .4rem .6rem; border-radius: 6px; background: var(--primer-lembut); }
+.status-input.tutup { background: var(--bahaya-lembut); color: var(--bahaya); }
+.tabel-kktp input { width: 6rem; min-height: 40px; padding: .2rem .5rem; border: 1px solid var(--garis-medan); border-radius: 6px; background: var(--permukaan); color: var(--teks); font: inherit; }
+.kelompok-form { border: 1px solid var(--garis); border-radius: 8px; padding: .75rem .9rem; margin: 0 0 1rem; }
+.kelompok-form legend { font-weight: 700; padding: 0 .3rem; }
+.baris-tingkat { display: flex; flex-wrap: wrap; gap: .5rem; }
+.baris-tingkat .cek { min-width: 110px; }
+.bar-alat select.lebar { min-width: 220px; }
