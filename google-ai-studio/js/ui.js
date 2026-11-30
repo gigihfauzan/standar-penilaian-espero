@@ -189,3 +189,98 @@ export function labelPeran(peran) {
   };
   return peta[peran] || peran;
 }
+
+/**
+ * Menampilkan dialog modal di atas layar dengan penutupan aman (Tombol Tutup / Escape).
+ * Mengembalikan objek { tutup }.
+ * @param {{judul: string, isi: HTMLElement, kaki?: Array<HTMLElement>, lebar?: boolean}} opsi
+ * @return {{tutup: Function, elemen: HTMLElement}}
+ */
+export function tampilkanModal({ judul, isi, kaki = [], lebar = false }) {
+  const lapisan = buatElemen('div', {
+    className: 'lapisan-modal',
+    role: 'dialog',
+    'aria-modal': 'true'
+  });
+
+  const tutup = () => {
+    document.removeEventListener('keydown', onEscape);
+    if (lapisan.parentNode) {
+      lapisan.parentNode.removeChild(lapisan);
+    }
+  };
+
+  const onEscape = (e) => {
+    if (e.key === 'Escape') tutup();
+  };
+
+  lapisan.addEventListener('click', (e) => {
+    if (e.target === lapisan) tutup();
+  });
+  document.addEventListener('keydown', onEscape);
+
+  const tombolTutup = buatElemen('button', {
+    type: 'button',
+    className: 'tombol tombol-halus tombol-ikon',
+    'aria-label': 'Tutup dialog',
+    onClick: tutup
+  }, [ikonLucide('x')]);
+
+  const anakModal = [
+    buatElemen('div', { className: 'kepala-modal' }, [
+      buatElemen('h2', { className: 'judul-modal', textContent: judul }),
+      tombolTutup
+    ]),
+    isi
+  ];
+
+  if (kaki && kaki.length > 0) {
+    anakModal.push(buatElemen('div', { className: 'kaki-modal' }, kaki));
+  }
+
+  const kotak = buatElemen('div', {
+    className: `kotak-modal${lebar ? ' modal-lebar' : ''}`
+  }, anakModal);
+
+  lapisan.appendChild(kotak);
+  document.body.appendChild(lapisan);
+  segarkanIkon(lapisan);
+
+  return { tutup, elemen: lapisan };
+}
+
+/**
+ * Membaca berkas Excel (.xlsx/.xls) atau CSV menggunakan SheetJS CDN menjadi array objek.
+ * @param {File} file
+ * @return {Promise<Array<Object>>}
+ */
+export async function bacaFileExcelKeJson(file) {
+  if (!window.XLSX) {
+    throw new Error('Pustaka Excel (SheetJS) belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
+  }
+  const buffer = await file.arrayBuffer();
+  const workbook = window.XLSX.read(buffer, { type: 'array' });
+  const namaSheetPertama = workbook.SheetNames[0];
+  if (!namaSheetPertama) {
+    throw new Error('Berkas Excel tidak memiliki lembar kerja.');
+  }
+  const sheet = workbook.Sheets[namaSheetPertama];
+  const rows = window.XLSX.utils.sheet_to_json(sheet, { defval: '' });
+  return rows;
+}
+
+/**
+ * Mengunduh array objek sebagai berkas Excel (.xlsx) menggunakan SheetJS CDN.
+ * @param {string} namaFile
+ * @param {string} namaSheet
+ * @param {Array<Object>} daftarBaris
+ */
+export function unduhExcelDariObjek(namaFile, namaSheet, daftarBaris) {
+  if (!window.XLSX) {
+    throw new Error('Pustaka Excel (SheetJS) belum termuat.');
+  }
+  const wb = window.XLSX.utils.book_new();
+  const ws = window.XLSX.utils.json_to_sheet(daftarBaris);
+  window.XLSX.utils.book_append_sheet(wb, ws, namaSheet);
+  window.XLSX.writeFile(wb, namaFile);
+}

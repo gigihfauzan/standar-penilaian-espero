@@ -1144,3 +1144,329 @@ textarea.kontrol-input {
     max-width: none;
   }
 }
+
+/* =========================================================
+   Tahap 2A: Tab, Bilah Alat, Tabel Data, Modal & Matriks
+   ========================================================= */
+.bar-tab {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  background-color: var(--bg-permukaan-halus);
+  border: 1px solid var(--border-halus);
+  border-radius: var(--radius-sedang);
+  margin-bottom: 20px;
+}
+
+.tombol-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--radius-kecil);
+  border: none;
+  background: transparent;
+  color: var(--teks-sekunder);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--transisi-cepat), color var(--transisi-cepat);
+}
+
+.tombol-tab:hover {
+  color: var(--teks-utama);
+}
+
+.tombol-tab.aktif {
+  background-color: var(--bg-permukaan);
+  color: var(--teks-utama);
+  font-weight: 600;
+  box-shadow: var(--bayangan-kartu);
+}
+
+.grid-kpi {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.kartu-kpi {
+  background-color: var(--bg-permukaan);
+  border: 1px solid var(--border-halus);
+  border-radius: var(--radius-sedang);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label-kpi {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--teks-redup);
+}
+
+.nilai-kpi {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--teks-utama);
+}
+
+.keterangan-kpi {
+  font-size: 12.5px;
+  color: var(--teks-sekunder);
+}
+
+.bilah-alat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.kelompok-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.kelompok-filter .kontrol-input {
+  width: auto;
+  min-width: 160px;
+  min-height: 38px;
+  padding: 7px 11px;
+  font-size: 13.5px;
+}
+
+.input-cari {
+  min-width: 220px !important;
+  flex: 1;
+  max-width: 320px;
+}
+
+.kelompok-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pembungkus-tabel {
+  width: 100%;
+  overflow-x: auto;
+  background-color: var(--bg-permukaan);
+  border: 1px solid var(--border-halus);
+  border-radius: var(--radius-sedang);
+}
+
+.tabel-data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  text-align: left;
+}
+
+.tabel-data th {
+  padding: 10px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--teks-redup);
+  background-color: var(--bg-permukaan-halus);
+  border-bottom: 1px solid var(--border-halus);
+  white-space: nowrap;
+}
+
+.tabel-data td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-halus);
+  vertical-align: middle;
+}
+
+.tabel-data tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.tabel-data tbody tr:hover {
+  background-color: var(--bg-permukaan-halus);
+}
+
+.tabel-data tr.baris-bermasalah {
+  background-color: var(--bahaya-lembut);
+}
+
+.kolom-angka {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.aksi-baris {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tombol-kecil {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+}
+
+.teks-status-sukses {
+  color: var(--sukses);
+  font-weight: 600;
+}
+
+.teks-status-bahaya {
+  color: var(--bahaya);
+  font-weight: 600;
+}
+
+.teks-status-peringatan {
+  color: var(--peringatan);
+  font-weight: 600;
+}
+
+/* Modal Dialog */
+.lapisan-modal {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.55);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.kotak-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background-color: var(--bg-permukaan);
+  border: 1px solid var(--border-halus);
+  border-radius: var(--radius-besar);
+  box-shadow: var(--bayangan-mengambang);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kotak-modal.modal-lebar {
+  max-width: 820px;
+}
+
+.kepala-modal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-halus);
+}
+
+.judul-modal {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.kaki-modal {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-halus);
+}
+
+/* Kotak Centang Multi-Peran & Kelas */
+.daftar-centang {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.daftar-centang-kelas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.item-centang {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-halus);
+  border-radius: var(--radius-kecil);
+  background-color: var(--bg-permukaan-halus);
+  font-size: 13.5px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.item-centang input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--aksen);
+  margin: 0;
+}
+
+.kotak-sandi-sekali {
+  background-color: var(--bg-permukaan-halus);
+  border: 1px solid var(--border-kuat);
+  border-radius: var(--radius-sedang);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sandi-monospasi {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.grid-varian-baris {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (max-width: 1024px) {
+  .grid-kpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .grid-kpi {
+    grid-template-columns: 1fr;
+  }
+
+  .daftar-centang {
+    grid-template-columns: 1fr;
+  }
+
+  .grid-varian-baris {
+    grid-template-columns: 1fr;
+  }
+}

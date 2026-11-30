@@ -47,10 +47,10 @@ const INFO_MODUL = {
     tahap: 'Tahap 5A & 5B',
     keterangan: 'Lembar nilai kelas, lembar paralel, rekapitulasi, grafik dua tipe, dan laporan per siswa.'
   },
-  'master-pengguna': {
-    judul: 'Akun Guru & Data Master',
-    tahap: 'Tahap 2A & 2B',
-    keterangan: 'Manajemen tahun ajaran, akun guru massal, kelas dan wali, slot mapel, penugasan, serta data siswa.'
+  'data-siswa': {
+    judul: 'Data Siswa & Kenaikan Kelas',
+    tahap: 'Tahap 2B',
+    keterangan: 'Impor data siswa massal, pilihan varian Seni/Prakarya, riwayat rombel kelas 7–9, siswa masuk/keluar, dan proses naik kelas.'
   },
   'arsip-backup': {
     judul: 'Arsip & Cadangan Database',

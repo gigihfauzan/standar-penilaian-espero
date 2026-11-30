@@ -36,6 +36,7 @@ import {
 import { renderHalamanBeranda } from './pages/beranda.js';
 import { renderHalamanGantiPassword } from './pages/ganti-password.js';
 import { renderHalamanLogin } from './pages/login.js';
+import { renderHalamanMaster } from './pages/master.js';
 import { renderHalamanPengaturan } from './pages/pengaturan.js';
 import { renderHalamanTahapBerikutnya } from './pages/tahap-berikutnya.js';
 
@@ -44,7 +45,17 @@ const akar = document.getElementById('akar-aplikasi');
 const JUDUL_HALAMAN = {
   beranda: 'Beranda',
   pengaturan: 'Pengaturan Sekolah',
-  'ganti-password': 'Ganti Kata Sandi'
+  'ganti-password': 'Ganti Kata Sandi',
+  master: 'Data Master Dasar'
+};
+
+const JUDUL_SUB_MASTER = {
+  dasbor: 'Dasbor Admin',
+  'tahun-ajaran': 'Tahun Ajaran',
+  pengguna: 'Akun Guru & Pengguna',
+  kelas: 'Kelas & Wali Kelas',
+  mapel: 'Slot & Varian Mapel',
+  penugasan: 'Penugasan Guru'
 };
 
 /**
@@ -74,13 +85,21 @@ function susunGrupMenu() {
   }
 
   if (punyaPeran('standar_penilaian')) {
+    const itemStandar = [
+      { label: 'Kegiatan Penilaian', hash: '#tahap/kegiatan', ikon: 'calendar-check', tahap: '3A' },
+      { label: 'Pantau Progres', hash: '#tahap/progres', ikon: 'bar-chart-2', tahap: '3B' },
+      { label: 'Rekap & Laporan', hash: '#tahap/laporan', ikon: 'file-text', tahap: '5A' }
+    ];
+    if (!punyaPeran('admin')) {
+      itemStandar.push(
+        { label: 'Data Kelas (Lihat)', hash: '#master/kelas', ikon: 'school', aktif: true },
+        { label: 'Slot Mapel (Lihat)', hash: '#master/mapel', ikon: 'book-open', aktif: true },
+        { label: 'Penugasan (Lihat)', hash: '#master/penugasan', ikon: 'clipboard-list', aktif: true }
+      );
+    }
     grup.push({
       judul: 'Standar Penilaian',
-      item: [
-        { label: 'Kegiatan Penilaian', hash: '#tahap/kegiatan', ikon: 'calendar-check', tahap: '3A' },
-        { label: 'Pantau Progres', hash: '#tahap/progres', ikon: 'bar-chart-2', tahap: '3B' },
-        { label: 'Rekap & Laporan', hash: '#tahap/laporan', ikon: 'file-text', tahap: '5A' }
-      ]
+      item: itemStandar
     });
   }
 
@@ -98,8 +117,14 @@ function susunGrupMenu() {
     grup.push({
       judul: 'Administrasi',
       item: [
+        { label: 'Dasbor Admin', hash: '#master/dasbor', ikon: 'gauge', aktif: true },
         { label: 'Pengaturan Sekolah', hash: '#pengaturan', ikon: 'settings', aktif: true },
-        { label: 'Data Master & Akun', hash: '#tahap/master-pengguna', ikon: 'database', tahap: '2A' },
+        { label: 'Tahun Ajaran', hash: '#master/tahun-ajaran', ikon: 'calendar', aktif: true },
+        { label: 'Akun Guru & Pengguna', hash: '#master/pengguna', ikon: 'users', aktif: true },
+        { label: 'Kelas & Wali', hash: '#master/kelas', ikon: 'school', aktif: true },
+        { label: 'Slot & Varian Mapel', hash: '#master/mapel', ikon: 'book-open', aktif: true },
+        { label: 'Penugasan Guru', hash: '#master/penugasan', ikon: 'clipboard-list', aktif: true },
+        { label: 'Data Siswa', hash: '#tahap/data-siswa', ikon: 'graduation-cap', tahap: '2B' },
         { label: 'Arsip & Cadangan', hash: '#tahap/arsip-backup', ikon: 'archive', tahap: '6A' }
       ]
     });
@@ -286,7 +311,9 @@ function renderKerangkaDanHalaman(rute, parameter) {
     .map(labelPeran)
     .join(', ');
 
-  const judulHalaman = JUDUL_HALAMAN[rute] || (rute === 'tahap' ? 'Tahap Berikutnya' : 'Beranda');
+  const judulHalaman = rute === 'master'
+    ? (JUDUL_SUB_MASTER[String(parameter || '').toLowerCase()] || 'Data Master Dasar')
+    : (JUDUL_HALAMAN[rute] || (rute === 'tahap' ? 'Tahap Berikutnya' : 'Beranda'));
 
   const topbar = buatElemen('header', { className: 'topbar' }, [
     buatElemen('div', { className: 'topbar-kiri' }, [
@@ -332,6 +359,8 @@ function renderKerangkaDanHalaman(rute, parameter) {
     renderHalamanPengaturan(kontenUtama);
   } else if (rute === 'ganti-password') {
     renderHalamanGantiPassword(kontenUtama, false);
+  } else if (rute === 'master') {
+    renderHalamanMaster(kontenUtama, parameter);
   } else if (rute === 'tahap') {
     renderHalamanTahapBerikutnya(kontenUtama, parameter);
   } else {
