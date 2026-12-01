@@ -10,6 +10,8 @@
 
 import { ambilPengaturanSekolah, ambilToken, punyaPeran } from '../auth.js';
 import { panggilApi } from '../api.js';
+import { renderPratinjauLaporanSiswa } from '../laporan/pratinjau-cetak.js';
+import { renderGrafikPembandingSiswaDataUrl } from '../laporan/renderer-grafik-cetak.js';
 import { navigasiKe } from '../router.js';
 import {
   bersihkan,
@@ -25,7 +27,9 @@ import {
 const TAB_KEGIATAN = [
   { id: 'panel', label: 'Panel Standar Penilaian', ikon: 'clipboard-check', khususPengelola: true },
   { id: 'daftar', label: 'Daftar Kegiatan', ikon: 'calendar-check', khususPengelola: false },
-  { id: 'peserta', label: 'Peserta Kegiatan', ikon: 'users', khususPengelola: true }
+  { id: 'peserta', label: 'Peserta Kegiatan', ikon: 'users', khususPengelola: true },
+  { id: 'publikasi', label: 'Publikasi Nilai', ikon: 'globe', khususPengelola: true },
+  { id: 'riwayat-akses', label: 'Riwayat Cek Nilai', ikon: 'history', khususPengelola: true }
 ];
 
 const LABEL_STATUS_KEGIATAN = {
@@ -610,10 +614,12 @@ function bukaModalFormKegiatan({ dataKonteks, kegiatan = null, onSelesai }) {
     }
   });
 
-  // Pengaturan Publikasi Siswa (disimpan di Tahap 3A, diaktifkan di Tahap 5C)
+  // Pengaturan Publikasi Siswa (hanya boleh diaktifkan jika status kegiatan sudah Dikunci)
+  const adalahDikunci = Boolean(kegiatan && kegiatan.status === 'dikunci');
   const cbDipublikasikan = buatElemen('input', {
     type: 'checkbox',
-    checked: Boolean(kegiatan && kegiatan.dipublikasikan)
+    checked: Boolean(adalahDikunci && kegiatan && kegiatan.dipublikasikan),
+    disabled: !adalahDikunci
   });
   const inputPubBuka = buatElemen('input', {
     type: 'date',
@@ -719,12 +725,16 @@ function bukaModalFormKegiatan({ dataKonteks, kegiatan = null, onSelesai }) {
 
     // Bagian 4: Pengaturan Publikasi Siswa
     buatElemen('div', { className: 'bagian-formulir' }, [
-      buatElemen('h3', { className: 'judul-bagian-formulir', textContent: 'Pengaturan Publikasi Portal Siswa (Disiapkan untuk Tahap 5C)' }),
+      buatElemen('h3', { className: 'judul-bagian-formulir', textContent: 'Pengaturan Publikasi Portal Siswa' }),
       buatElemen('label', { className: 'kotak-opsi-centang' }, [
         cbDipublikasikan,
         buatElemen('span', { className: 'kotak-opsi-centang-teks' }, [
-          buatElemen('strong', { textContent: 'Siapkan untuk dipublikasikan ke halaman publik siswa' }),
-          buatElemen('span', { textContent: 'Pada Tahap 3A pengaturan ini hanya disimpan; halaman publik siswa akan aktif pada Tahap 5C.' })
+          buatElemen('strong', { textContent: 'Publikasikan ke halaman publik Cek Nilai' }),
+          buatElemen('span', {
+            textContent: adalahDikunci
+              ? 'Kegiatan berstatus Dikunci dan dapat langsung dipublikasikan ke halaman cek-nilai.html.'
+              : 'Hanya dapat diaktifkan setelah kegiatan berstatus Dikunci (atau kelola lewat tab Publikasi Nilai).'
+          })
         ])
       ]),
       buatElemen('div', { className: 'grid-dua-kolom' }, [
@@ -1710,6 +1720,714 @@ function renderTabPesertaKegiatan({ wadah, state }) {
 }
 
 /* ==========================================================================
+   4. TAB PUBLIKASI NILAI & PRATINJAU "LIHAT SEBAGAI SISWA" (TAHAP 5C)
+   ========================================================================== */
+
+function bukaModalSiswaTanpaTglLahir(keg) {
+  const daftar = (keg && keg.kesiapan && keg.kesiapan.siswa_tanpa_tgl_lahir) || [];
+  const isi = buatElemen('div', { style: 'display:flex; flex-direction:column; gap:12px;' }, [
+    buatKotakPesan(
+      'peringatan',
+      `Terdapat ${daftar.length} siswa peserta kegiatan "${keg.nama}" yang belum memiliki tanggal lahir valid. Tanpa tanggal lahir, siswa tersebut tidak dapat memverifikasi diri di portal Cek Nilai.`
+    ),
+    buatElemen('div', { className: 'pembungkus-tabel', style: 'max-height:360px; overflow:auto;' }, [
+      buatElemen('table', { className: 'tabel-data' }, [
+        buatElemen('thead', {}, [
+          buatElemen('tr', {}, [
+            buatElemen('th', { textContent: 'No' }),
+            buatElemen('th', { textContent: 'Kelas' }),
+            buatElemen('th', { textContent: 'NISN / NIS' }),
+            buatElemen('th', { textContent: 'Nama Siswa' })
+          ])
+        ]),
+        buatElemen(
+          'tbody',
+          {},
+          daftar.map((s, idx) =>
+            buatElemen('tr', {}, [
+              buatSel(idx + 1, 'kolom-angka'),
+              buatSel(s.nama_kelas || '-'),
+              buatSel([s.nisn || '-', s.nis || '-'].join(' / '), 'angka-tabular'),
+              buatSel(s.nama || '-')
+            ])
+          )
+        )
+      ])
+    ])
+  ]);
+
+  const modal = tampilkanModal({
+    judul: 'Siswa Belum Memiliki Tanggal Lahir',
+    isi,
+    lebar: true,
+    kaki: [
+      punyaPeran('admin')
+        ? buatElemen('button', {
+            type: 'button',
+            className: 'tombol tombol-sekunder',
+            onClick: () => {
+              modal.tutup();
+              navigasiKe('#siswa/daftar');
+            }
+          }, [ikonLucide('external-link'), buatElemen('span', { textContent: 'Buka Data Siswa' })])
+        : null,
+      buatElemen('button', {
+        type: 'button',
+        className: 'tombol tombol-utama',
+        onClick: () => modal.tutup()
+      }, [buatElemen('span', { textContent: 'Tutup' })])
+    ]
+  });
+}
+
+function bukaModalLihatSebagaiSiswa(keg, opsiSementara = null) {
+  const wadahIsiModal = buatElemen('div', { style: 'display:flex; flex-direction:column; gap:14px;' });
+  const wadahKontrol = buatElemen('div', { className: 'bilah-alat', style: 'margin-bottom:0;' });
+  const wadahPratinjau = buatElemen('div', { className: 'wadah-pratinjau-laporan', style: 'max-height:70vh; overflow:auto;' });
+
+  wadahIsiModal.appendChild(wadahKontrol);
+  wadahIsiModal.appendChild(wadahPratinjau);
+
+  const modal = tampilkanModal({
+    judul: `Lihat sebagai Siswa — ${keg.nama}`,
+    isi: wadahIsiModal,
+    lebar: true,
+    kaki: [
+      buatElemen('button', {
+        type: 'button',
+        className: 'tombol tombol-utama',
+        onClick: () => modal.tutup()
+      }, [buatElemen('span', { textContent: 'Tutup Pratinjau' })])
+    ]
+  });
+
+  let konteks = null;
+  let idKelasPilih = '';
+  let idSiswaPilih = '';
+  const cacheGrafik = new Map();
+
+  const tampilkanPeringkat = opsiSementara
+    ? Boolean(opsiSementara.tampil_peringkat_siswa)
+    : Boolean(keg.tampil_peringkat_siswa);
+  const tampilkanPembanding = opsiSementara
+    ? Boolean(opsiSementara.tampil_pembanding_siswa)
+    : Boolean(keg.tampil_pembanding_siswa);
+
+  async function muatPratinjauSiswaTerpilih() {
+    if (!idSiswaPilih) {
+      bersihkan(wadahPratinjau);
+      wadahPratinjau.appendChild(buatKotakPesan('info', 'Pilih siswa terlebih dahulu untuk melihat pratinjau portal.'));
+      segarkanIkon(wadahPratinjau);
+      return;
+    }
+
+    renderStatusMemuat(wadahPratinjau, 'Menyusun pratinjau tampilan portal siswa...');
+    try {
+      const paket = await panggilApi(
+        'ambilDataLaporanSiswaBatch',
+        {
+          id_kegiatan: keg.id_kegiatan,
+          cakupan: { mode: 'satu_siswa', id_siswa: idSiswaPilih },
+          hanya_final: false,
+          tampilkan_peringkat: tampilkanPeringkat,
+          tampilkan_pembanding: tampilkanPembanding,
+          mode_lihat_siswa: true
+        },
+        ambilToken()
+      );
+      if (!wadahPratinjau.isConnected) return;
+
+      cacheGrafik.clear();
+      const pengLap = (konteks && konteks.pengaturan_laporan) || {};
+      const opsi = {
+        kertas: pengLap.kertas_default || 'F4',
+        orientasi: 'portrait',
+        tampilLogo: Boolean(pengLap.tampil_logo_default),
+        tampilAlamat: Boolean(pengLap.tampil_alamat_default),
+        nomorHalaman: false,
+        tandaBelumFinal: true
+      };
+
+      renderPratinjauLaporanSiswa(
+        wadahPratinjau,
+        paket,
+        opsi,
+        0,
+        () => {},
+        (lap) => {
+          const idKey = lap && lap.identitas_siswa ? lap.identitas_siswa.id_siswa : '';
+          if (cacheGrafik.has(idKey)) return cacheGrafik.get(idKey);
+          const url = renderGrafikPembandingSiswaDataUrl(lap);
+          cacheGrafik.set(idKey, url);
+          return url;
+        }
+      );
+      segarkanIkon(wadahPratinjau);
+    } catch (err) {
+      if (!wadahPratinjau.isConnected) return;
+      bersihkan(wadahPratinjau);
+      wadahPratinjau.appendChild(buatKotakPesan('bahaya', err.message || 'Gagal memuat pratinjau siswa.'));
+      segarkanIkon(wadahPratinjau);
+    }
+  }
+
+  function renderKontrolPilihan() {
+    bersihkan(wadahKontrol);
+    const daftarKelas = (konteks && konteks.kelas) || [];
+    const siswaDiKelas = (konteks && konteks.siswa_per_kelas && konteks.siswa_per_kelas[idKelasPilih]) || [];
+
+    const selKelas = buatElemen(
+      'select',
+      {
+        className: 'kontrol-input',
+        style: 'width:auto; min-width:160px;',
+        'aria-label': 'Pilih kelas pratinjau',
+        onChange: () => {
+          idKelasPilih = selKelas.value;
+          const baru = (konteks.siswa_per_kelas && konteks.siswa_per_kelas[idKelasPilih]) || [];
+          idSiswaPilih = baru[0] ? baru[0].id_siswa : '';
+          renderKontrolPilihan();
+          muatPratinjauSiswaTerpilih();
+        }
+      },
+      daftarKelas.map((kl) =>
+        buatElemen('option', {
+          value: kl.id_kelas,
+          selected: kl.id_kelas === idKelasPilih,
+          textContent: `Kelas ${kl.nama_kelas}`
+        })
+      )
+    );
+
+    const selSiswa = buatElemen(
+      'select',
+      {
+        className: 'kontrol-input',
+        style: 'width:auto; min-width:240px;',
+        'aria-label': 'Pilih siswa pratinjau',
+        onChange: () => {
+          idSiswaPilih = selSiswa.value;
+          muatPratinjauSiswaTerpilih();
+        }
+      },
+      siswaDiKelas.map((sw) =>
+        buatElemen('option', {
+          value: sw.id_siswa,
+          selected: sw.id_siswa === idSiswaPilih,
+          textContent: `${sw.nama}${sw.nisn ? ` (${sw.nisn})` : ''}`
+        })
+      )
+    );
+
+    wadahKontrol.appendChild(
+      buatElemen('div', { className: 'kelompok-filter', style: 'flex-wrap:wrap;' }, [selKelas, selSiswa])
+    );
+    wadahKontrol.appendChild(
+      buatElemen('div', { className: 'teks-sekunder-kecil' }, [
+        buatElemen('span', {
+          textContent: `Peringkat: ${tampilkanPeringkat ? 'Tampil' : 'Disembunyikan'} · Pembanding: ${tampilkanPembanding ? 'Tampil' : 'Disembunyikan'}`
+        })
+      ])
+    );
+  }
+
+  (async () => {
+    renderStatusMemuat(wadahPratinjau, 'Memuat daftar siswa peserta...');
+    try {
+      konteks = await panggilApi('ambilKonteksLaporanSiswa', { id_kegiatan: keg.id_kegiatan }, ambilToken());
+      if (!wadahPratinjau.isConnected) return;
+      const daftarKelas = konteks.kelas || [];
+      if (daftarKelas.length === 0) {
+        bersihkan(wadahPratinjau);
+        wadahPratinjau.appendChild(buatKotakPesan('info', 'Belum ada kelas peserta pada kegiatan ini.'));
+        return;
+      }
+      idKelasPilih = daftarKelas[0].id_kelas;
+      const siswaAwal = (konteks.siswa_per_kelas && konteks.siswa_per_kelas[idKelasPilih]) || [];
+      idSiswaPilih = siswaAwal[0] ? siswaAwal[0].id_siswa : '';
+      renderKontrolPilihan();
+      await muatPratinjauSiswaTerpilih();
+    } catch (err) {
+      if (!wadahPratinjau.isConnected) return;
+      bersihkan(wadahPratinjau);
+      wadahPratinjau.appendChild(buatKotakPesan('bahaya', err.message || 'Gagal memuat konteks pratinjau siswa.'));
+    }
+  })();
+}
+
+function renderTabPublikasiNilai({ wadah, state, pindahKeTab }) {
+  bersihkan(wadah);
+  const data = state.dataPublikasi;
+  if (!data) return;
+
+  const daftarTa = data.tahun_ajaran || [];
+  const daftar = data.daftar || [];
+  const wajibPin = Boolean(data.wajib_pin_siswa);
+
+  const aktifPortal = daftar.filter((k) => k.aktif_di_portal_saat_ini).length;
+  const totalTerkunci = daftar.filter((k) => k.status === 'dikunci').length;
+  const maksTanpaTgl = daftar.reduce(
+    (maks, k) => Math.max(maks, (k.kesiapan && k.kesiapan.jumlah_tanpa_tgl_lahir) || 0),
+    0
+  );
+
+  // Bilah Alat Atas
+  const selectTa = buatElemen(
+    'select',
+    {
+      className: 'kontrol-input',
+      style: 'width:auto; min-width:180px;',
+      'aria-label': 'Pilih Tahun Ajaran publikasi',
+      onChange: () => {
+        state.idTaDipilih = selectTa.value;
+        state.muatPublikasi(selectTa.value);
+      }
+    },
+    daftarTa.map((t) =>
+      buatElemen('option', {
+        value: t.id_ta,
+        selected: t.id_ta === data.id_ta,
+        textContent: `${t.nama}${t.aktif ? ' (Aktif)' : ''}`
+      })
+    )
+  );
+
+  wadah.appendChild(
+    buatElemen('div', { className: 'bilah-alat' }, [
+      buatElemen('div', { className: 'kelompok-filter' }, [selectTa]),
+      buatElemen('div', { className: 'kelompok-aksi' }, [
+        buatElemen('a', {
+          href: 'cek-nilai.html',
+          target: '_blank',
+          rel: 'noopener noreferrer',
+          className: 'tombol tombol-sekunder'
+        }, [ikonLucide('external-link'), buatElemen('span', { textContent: 'Buka Portal Cek Nilai' })]),
+        punyaPeran('admin')
+          ? buatElemen('button', {
+              type: 'button',
+              className: 'tombol tombol-sekunder',
+              onClick: () => navigasiKe('#siswa/pin')
+            }, [ikonLucide('key-round'), buatElemen('span', { textContent: 'Kelola PIN Siswa' })])
+          : null
+      ])
+    ])
+  );
+
+  wadah.appendChild(
+    buatElemen('section', { className: 'grid-kpi', style: 'margin-bottom:16px;' }, [
+      buatKpi('Total Kegiatan TA', daftar.length, 'Kegiatan pada tahun ajaran ini'),
+      buatKpi('Siap (Dikunci)', totalTerkunci, 'Hanya kegiatan Dikunci yang bisa dipublikasikan'),
+      buatKpi('Aktif di Portal Hari Ini', aktifPortal, `Tanggal server: ${formatTanggalRingkas(data.hari_ini)}`),
+      buatKpi(
+        'Keamanan PIN Portal',
+        wajibPin ? 'Wajib PIN 6 Digit' : 'Nonaktif',
+        wajibPin ? 'NISN/NIS + Tgl Lahir + PIN' : 'NISN/NIS + Tanggal Lahir'
+      )
+    ])
+  );
+
+  if (maksTanpaTgl > 0) {
+    wadah.appendChild(
+      buatKotakPesan(
+        'peringatan',
+        `Ditemukan hingga ${maksTanpaTgl} siswa yang belum memiliki tanggal lahir valid. Siswa tanpa tanggal lahir tidak dapat membuka halaman publik Cek Nilai.`
+      )
+    );
+  }
+
+  if (daftar.length === 0) {
+    wadah.appendChild(
+      buatKotakPesan('info', 'Belum ada kegiatan penilaian pada tahun ajaran ini.')
+    );
+    segarkanIkon(wadah);
+    return;
+  }
+
+  const daftarKartu = buatElemen('div', { style: 'display:flex; flex-direction:column; gap:16px; margin-top:14px;' });
+
+  for (const keg of daftar) {
+    const adalahDikunci = keg.status === 'dikunci';
+    const adalahArsip = keg.status === 'diarsipkan';
+    const siap = keg.kesiapan || {};
+    const statusLabel = LABEL_STATUS_KEGIATAN[keg.status] || keg.status;
+    const statusKelasBadge =
+      keg.status === 'dikunci'
+        ? 'badge-status aktif'
+        : keg.status === 'dibuka'
+          ? 'badge-status peringatan'
+          : 'badge-status nonaktif';
+
+    const portalBadge = keg.aktif_di_portal_saat_ini
+      ? buatElemen('span', { className: 'badge-status aktif', textContent: 'Aktif di Portal' })
+      : keg.dipublikasikan
+        ? buatElemen('span', { className: 'badge-status peringatan', textContent: 'Di Luar Jadwal Publikasi' })
+        : buatElemen('span', { className: 'badge-status nonaktif', textContent: 'Tidak Dipublikasikan' });
+
+    const cbPub = buatElemen('input', {
+      type: 'checkbox',
+      checked: Boolean(keg.dipublikasikan),
+      disabled: !adalahDikunci || adalahArsip
+    });
+    const inPubBuka = buatElemen('input', {
+      type: 'date',
+      className: 'kontrol-input',
+      value: keg.publikasi_buka || '',
+      disabled: adalahArsip
+    });
+    const inPubTutup = buatElemen('input', {
+      type: 'date',
+      className: 'kontrol-input',
+      value: keg.publikasi_tutup || '',
+      disabled: adalahArsip
+    });
+    const cbPeringkat = buatElemen('input', {
+      type: 'checkbox',
+      checked: Boolean(keg.tampil_peringkat_siswa),
+      disabled: adalahArsip
+    });
+    const cbPembanding = buatElemen('input', {
+      type: 'checkbox',
+      checked: Boolean(keg.tampil_pembanding_siswa),
+      disabled: adalahArsip
+    });
+
+    const wadahPesanKartu = buatElemen('div');
+    let sedangSimpan = false;
+    const tombolSimpan = buatElemen('button', {
+      type: 'button',
+      className: 'tombol tombol-utama tombol-kecil',
+      disabled: adalahArsip,
+      onClick: async () => {
+        if (sedangSimpan) return;
+        bersihkan(wadahPesanKartu);
+        if (inPubBuka.value && inPubTutup.value && inPubBuka.value > inPubTutup.value) {
+          wadahPesanKartu.appendChild(
+            buatKotakPesan('bahaya', 'Tanggal buka publikasi tidak boleh melebihi tanggal tutup publikasi.')
+          );
+          segarkanIkon(wadahPesanKartu);
+          return;
+        }
+        sedangSimpan = true;
+        tombolSimpan.disabled = true;
+        try {
+          const res = await panggilApi(
+            'simpanPublikasiKegiatan',
+            {
+              id_kegiatan: keg.id_kegiatan,
+              dipublikasikan: cbPub.checked,
+              publikasi_buka: inPubBuka.value,
+              publikasi_tutup: inPubTutup.value,
+              tampil_peringkat_siswa: cbPeringkat.checked,
+              tampil_pembanding_siswa: cbPembanding.checked
+            },
+            ambilToken()
+          );
+          state.dataPublikasi = res;
+          tampilkanToast(`Pengaturan publikasi "${keg.nama}" disimpan.`, 'sukses');
+          renderTabPublikasiNilai({ wadah, state, pindahKeTab });
+        } catch (err) {
+          wadahPesanKartu.appendChild(buatKotakPesan('bahaya', err.message || 'Gagal menyimpan pengaturan publikasi.'));
+          segarkanIkon(wadahPesanKartu);
+          sedangSimpan = false;
+          tombolSimpan.disabled = false;
+        }
+      }
+    }, [ikonLucide('save'), buatElemen('span', { textContent: 'Simpan Publikasi' })]);
+
+    const infoKesiapan = [];
+    infoKesiapan.push(
+      buatElemen('span', {
+        className: 'teks-sekunder-kecil',
+        textContent: `Peserta efektif: ${siap.total_peserta_aktif || 0} siswa`
+      })
+    );
+    if ((siap.mapel_belum_final || 0) > 0 || (siap.nilai_draft_count || 0) > 0) {
+      infoKesiapan.push(
+        buatElemen('span', {
+          className: 'badge-status peringatan',
+          textContent: `${siap.mapel_belum_final || 0} slot belum final · ${siap.nilai_draft_count || 0} nilai draft`
+        })
+      );
+    } else {
+      infoKesiapan.push(
+        buatElemen('span', { className: 'badge-status aktif', textContent: 'Seluruh slot terdata final' })
+      );
+    }
+
+    if ((siap.jumlah_tanpa_tgl_lahir || 0) > 0) {
+      infoKesiapan.push(
+        buatElemen('button', {
+          type: 'button',
+          className: 'tombol tombol-bahaya tombol-kecil',
+          onClick: () => bukaModalSiswaTanpaTglLahir(keg)
+        }, [
+          ikonLucide('alert-triangle'),
+          buatElemen('span', { textContent: `${siap.jumlah_tanpa_tgl_lahir} siswa tanpa Tgl Lahir` })
+        ])
+      );
+    }
+
+    daftarKartu.appendChild(
+      buatElemen('article', { className: 'kartu', style: 'display:flex; flex-direction:column; gap:14px;' }, [
+        buatElemen('div', { style: 'display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;' }, [
+          buatElemen('div', {}, [
+            buatElemen('div', { style: 'display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:4px;' }, [
+              buatElemen('h2', { className: 'judul-kartu', style: 'margin:0;', textContent: keg.nama }),
+              buatElemen('span', { className: statusKelasBadge, textContent: `Status: ${statusLabel}` }),
+              portalBadge
+            ]),
+            buatElemen('div', {
+              className: 'teks-sekunder-kecil',
+              textContent: `${keg.jenis} · Semester ${keg.semester} · Tingkat ${(keg.tingkat_peserta || []).join(', ')}`
+            })
+          ]),
+          buatElemen('div', { style: 'display:flex; flex-wrap:wrap; gap:8px; align-items:center;' }, [
+            buatElemen('button', {
+              type: 'button',
+              className: 'tombol tombol-sekunder tombol-kecil',
+              onClick: () =>
+                bukaModalLihatSebagaiSiswa(keg, {
+                  tampil_peringkat_siswa: cbPeringkat.checked,
+                  tampil_pembanding_siswa: cbPembanding.checked
+                })
+            }, [ikonLucide('eye'), buatElemen('span', { textContent: 'Lihat sebagai Siswa' })]),
+            !adalahDikunci && !adalahArsip
+              ? buatElemen('button', {
+                  type: 'button',
+                  className: 'tombol tombol-sekunder tombol-kecil',
+                  onClick: () => pindahKeTab('daftar')
+                }, [ikonLucide('lock'), buatElemen('span', { textContent: 'Kunci di Daftar Kegiatan' })])
+              : null
+          ])
+        ]),
+
+        buatElemen('div', { style: 'display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:10px 12px; border-radius:8px; background:var(--latar-sekunder);' }, infoKesiapan),
+
+        wadahPesanKartu,
+
+        !adalahDikunci && !adalahArsip
+          ? buatKotakPesan(
+              'info',
+              `Kegiatan ini masih berstatus "${statusLabel}". Publikasi ke portal siswa hanya dapat diaktifkan setelah kegiatan dikunci.`
+            )
+          : null,
+
+        buatElemen('div', { className: 'grid-dua-kolom' }, [
+          buatElemen('label', { className: 'kotak-opsi-centang' }, [
+            cbPub,
+            buatElemen('span', { className: 'kotak-opsi-centang-teks' }, [
+              buatElemen('strong', { textContent: 'Aktifkan Publikasi ke Portal Cek Nilai' }),
+              buatElemen('span', {
+                textContent: adalahDikunci
+                  ? 'Siswa dan orang tua dapat melihat laporan hasil kegiatan ini.'
+                  : 'Kunci kegiatan terlebih dahulu untuk mengaktifkan.'
+              })
+            ])
+          ]),
+          buatElemen('div', { style: 'display:flex; flex-direction:column; gap:8px; justify-content:center;' }, [
+            buatElemen('label', { className: 'item-centang' }, [
+              cbPeringkat,
+              buatElemen('span', { textContent: 'Tampilkan peringkat kelas & paralel siswa' })
+            ]),
+            buatElemen('label', { className: 'item-centang' }, [
+              cbPembanding,
+              buatElemen('span', { textContent: 'Tampilkan rata-rata pembanding & grafik mapel' })
+            ])
+          ])
+        ]),
+
+        buatElemen('div', { className: 'grid-dua-kolom' }, [
+          buatElemen('div', { className: 'grup-input' }, [
+            buatElemen('label', { className: 'label-input', textContent: 'Tanggal Buka Publikasi (Opsional)' }),
+            inPubBuka,
+            buatElemen('span', { className: 'keterangan-input', textContent: 'Kosongkan jika langsung terbuka sejak dipublikasikan.' })
+          ]),
+          buatElemen('div', { className: 'grup-input' }, [
+            buatElemen('label', { className: 'label-input', textContent: 'Tanggal Tutup Publikasi (Opsional)' }),
+            inPubTutup,
+            buatElemen('span', { className: 'keterangan-input', textContent: 'Berlaku sampai pukul 23:59 WIB pada tanggal tutup.' })
+          ])
+        ]),
+
+        buatElemen('div', { style: 'display:flex; justify-content:flex-end;' }, [tombolSimpan])
+      ])
+    );
+  }
+
+  wadah.appendChild(daftarKartu);
+  segarkanIkon(wadah);
+}
+
+/* ==========================================================================
+   5. TAB RIWAYAT AKSES PORTAL CEK NILAI (TAHAP 5C)
+   ========================================================================== */
+
+function badgeHasilCekNilai(hasil) {
+  const h = String(hasil || '').toUpperCase();
+  if (h === 'BERHASIL' || h === 'VERIFIKASI_BERHASIL') {
+    return buatElemen('span', { className: 'badge-status aktif', textContent: h === 'BERHASIL' ? 'Lihat Laporan' : 'Verifikasi Sukses' });
+  }
+  if (h === 'DIBLOKIR') {
+    return buatElemen('span', { className: 'badge-status nonaktif', textContent: 'Diblokir (Rate Limit)' });
+  }
+  if (h === 'DITOLAK') {
+    return buatElemen('span', { className: 'badge-status peringatan', textContent: 'Ditolak' });
+  }
+  return buatElemen('span', { className: 'badge-status peringatan', textContent: 'Gagal Verifikasi' });
+}
+
+function renderTabRiwayatAkses({ wadah, state }) {
+  bersihkan(wadah);
+  const data = state.dataRiwayatAkses;
+  if (!data) return;
+
+  const ring = data.ringkasan || {};
+  const daftar = data.daftar || [];
+  const daftarKeg = data.daftar_kegiatan || [];
+  const f = state.filterAkses;
+
+  const inCari = buatElemen('input', {
+    type: 'search',
+    className: 'kontrol-input',
+    placeholder: 'Cari nama siswa, NISN/NIS, kegiatan...',
+    value: f.cari || ''
+  });
+  const selKeg = buatElemen(
+    'select',
+    { className: 'kontrol-input', 'aria-label': 'Filter kegiatan riwayat' },
+    [
+      buatElemen('option', { value: '', textContent: 'Semua Kegiatan' }),
+      ...daftarKeg.map((k) =>
+        buatElemen('option', {
+          value: k.id_kegiatan,
+          selected: f.id_kegiatan === k.id_kegiatan,
+          textContent: k.nama
+        })
+      )
+    ]
+  );
+  const selHasil = buatElemen(
+    'select',
+    { className: 'kontrol-input', 'aria-label': 'Filter hasil akses' },
+    [
+      { value: '', label: 'Semua Hasil' },
+      { value: 'VERIFIKASI_BERHASIL', label: 'Verifikasi Sukses' },
+      { value: 'BERHASIL', label: 'Buka Laporan' },
+      { value: 'GAGAL', label: 'Gagal Verifikasi' },
+      { value: 'DIBLOKIR', label: 'Diblokir Rate Limit' },
+      { value: 'DITOLAK', label: 'Ditolak' }
+    ].map((o) => buatElemen('option', { value: o.value, selected: f.hasil === o.value, textContent: o.label }))
+  );
+  const inTglMulai = buatElemen('input', {
+    type: 'date',
+    className: 'kontrol-input',
+    value: f.tanggal_mulai || '',
+    'aria-label': 'Tanggal mulai riwayat'
+  });
+  const inTglSelesai = buatElemen('input', {
+    type: 'date',
+    className: 'kontrol-input',
+    value: f.tanggal_selesai || '',
+    'aria-label': 'Tanggal selesai riwayat'
+  });
+
+  function terapkanFilter() {
+    state.filterAkses = {
+      cari: inCari.value.trim(),
+      id_kegiatan: selKeg.value,
+      hasil: selHasil.value,
+      tanggal_mulai: inTglMulai.value,
+      tanggal_selesai: inTglSelesai.value
+    };
+    state.muatRiwayatAkses();
+  }
+
+  inCari.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      terapkanFilter();
+    }
+  });
+
+  wadah.appendChild(
+    buatElemen('section', { className: 'grid-kpi', style: 'margin-bottom:16px;' }, [
+      buatKpi('Total Catatan (Filter)', ring.total || 0, 'Tersimpan di tab log_cek_nilai'),
+      buatKpi('Berhasil / Verifikasi', ring.berhasil || 0, 'Verifikasi valid & laporan dibuka'),
+      buatKpi('Percobaan Gagal', ring.gagal || 0, 'Data identitas/Tgl Lahir/PIN tidak cocok'),
+      buatKpi('Diblokir / Ditolak', (ring.diblokir || 0) + (ring.ditolak || 0), 'Tahan sementara atau luar jadwal')
+    ])
+  );
+
+  wadah.appendChild(
+    buatElemen('div', { className: 'bilah-alat' }, [
+      buatElemen('div', { className: 'kelompok-filter', style: 'flex-wrap:wrap;' }, [
+        inCari,
+        selKeg,
+        selHasil,
+        inTglMulai,
+        inTglSelesai
+      ]),
+      buatElemen('div', { className: 'kelompok-aksi' }, [
+        buatElemen('button', {
+          type: 'button',
+          className: 'tombol tombol-utama tombol-kecil',
+          onClick: terapkanFilter
+        }, [ikonLucide('search'), buatElemen('span', { textContent: 'Terapkan' })]),
+        buatElemen('button', {
+          type: 'button',
+          className: 'tombol tombol-sekunder tombol-kecil',
+          onClick: () => {
+            state.filterAkses = { cari: '', id_kegiatan: '', hasil: '', tanggal_mulai: '', tanggal_selesai: '' };
+            state.muatRiwayatAkses();
+          }
+        }, [ikonLucide('rotate-ccw'), buatElemen('span', { textContent: 'Reset' })])
+      ])
+    ])
+  );
+
+  if (daftar.length === 0) {
+    wadah.appendChild(
+      buatKotakPesan('info', 'Belum ada catatan akses portal Cek Nilai yang sesuai dengan filter saat ini.')
+    );
+    segarkanIkon(wadah);
+    return;
+  }
+
+  wadah.appendChild(
+    buatElemen('div', { className: 'pembungkus-tabel' }, [
+      buatElemen('table', { className: 'tabel-data' }, [
+        buatElemen('thead', {}, [
+          buatElemen('tr', {}, [
+            buatElemen('th', { textContent: 'Waktu (WIB)' }),
+            buatElemen('th', { textContent: 'Nama Siswa' }),
+            buatElemen('th', { textContent: 'NISN / NIS Input' }),
+            buatElemen('th', { textContent: 'Kegiatan' }),
+            buatElemen('th', { textContent: 'Hasil' }),
+            buatElemen('th', { textContent: 'Rincian' })
+          ])
+        ]),
+        buatElemen(
+          'tbody',
+          {},
+          daftar.map((item) =>
+            buatElemen('tr', {}, [
+              buatSel(item.waktu || '-', 'angka-tabular'),
+              buatSel(item.nama_siswa || '-'),
+              buatSel(item.nisn_nis_input || '-', 'angka-tabular'),
+              buatSel(item.nama_kegiatan || '-'),
+              buatElemen('td', {}, [badgeHasilCekNilai(item.hasil)]),
+              buatSel(item.rincian || '-')
+            ])
+          )
+        )
+      ])
+    ])
+  );
+
+  segarkanIkon(wadah);
+}
+
+/* ==========================================================================
    TITIK MASUK HALAMAN KEGIATAN PENILAIAN
    ========================================================================== */
 
@@ -1746,6 +2464,15 @@ export function renderHalamanKegiatan(wadah, subParam = '') {
     dataPanel: null,
     dataKegiatan: null,
     dataPeserta: null,
+    dataPublikasi: null,
+    dataRiwayatAkses: null,
+    filterAkses: {
+      cari: '',
+      id_kegiatan: '',
+      hasil: '',
+      tanggal_mulai: '',
+      tanggal_selesai: ''
+    },
     idKegiatanPeserta: idKegRute || '',
     cariPeserta: '',
     filterKelasPeserta: '',
@@ -1756,7 +2483,9 @@ export function renderHalamanKegiatan(wadah, subParam = '') {
     draftPeserta: new Map(),
     muatPanel: null,
     muatDaftarKegiatan: null,
-    muatPeserta: null
+    muatPeserta: null,
+    muatPublikasi: null,
+    muatRiwayatAkses: null
   };
 
   const kepala = buatElemen('header', { className: 'kepala-halaman' }, [
@@ -1765,7 +2494,7 @@ export function renderHalamanKegiatan(wadah, subParam = '') {
       buatElemen('p', {
         className: 'subjudul-halaman',
         textContent: adalahPengelola
-          ? 'Kelola kegiatan asesmen, jadwal buka–tutup, status penguncian, KKTP & tampilannya, serta peserta efektif kegiatan.'
+          ? 'Kelola kegiatan asesmen, jadwal buka–tutup, status penguncian, KKTP & tampilannya, peserta efektif, publikasi portal siswa, dan riwayat akses.'
           : 'Lihat daftar kegiatan asesmen, jadwal pengisian nilai, dan status kelengkapan.'
       })
     ])
@@ -1792,7 +2521,9 @@ export function renderHalamanKegiatan(wadah, subParam = '') {
       const aktif =
         (idTab === 'panel' && teks === 'Panel Standar Penilaian') ||
         (idTab === 'daftar' && (teks === 'Kegiatan Penilaian' || teks === 'Jadwal Kegiatan')) ||
-        (idTab === 'peserta' && teks === 'Peserta Kegiatan');
+        (idTab === 'peserta' && teks === 'Peserta Kegiatan') ||
+        (idTab === 'publikasi' && teks === 'Publikasi Nilai') ||
+        (idTab === 'riwayat-akses' && teks === 'Riwayat Cek Nilai');
       btn.classList.toggle('aktif', aktif);
     });
   }
@@ -1874,9 +2605,44 @@ export function renderHalamanKegiatan(wadah, subParam = '') {
     }
   }
 
+  async function muatPublikasi(idTaOpsional = '') {
+    renderStatusMemuat(wadahIsi, 'Memuat status publikasi dan kesiapan portal siswa...');
+    try {
+      const res = await panggilApi(
+        'ambilKonteksPublikasiNilai',
+        { id_ta: idTaOpsional || state.idTaDipilih || '' },
+        ambilToken()
+      );
+      if (!wadah.isConnected) return;
+      state.dataPublikasi = res;
+      state.idTaDipilih = res.id_ta;
+      if (tabAktif === 'publikasi') renderTabPublikasiNilai({ wadah: wadahIsi, state, pindahKeTab });
+    } catch (err) {
+      if (!wadah.isConnected) return;
+      bersihkan(wadahIsi);
+      wadahIsi.appendChild(buatKotakPesan('bahaya', err.message || 'Gagal memuat data publikasi nilai.'));
+    }
+  }
+
+  async function muatRiwayatAkses() {
+    renderStatusMemuat(wadahIsi, 'Memuat riwayat akses portal Cek Nilai...');
+    try {
+      const res = await panggilApi('ambilRiwayatCekNilai', state.filterAkses, ambilToken());
+      if (!wadah.isConnected) return;
+      state.dataRiwayatAkses = res;
+      if (tabAktif === 'riwayat-akses') renderTabRiwayatAkses({ wadah: wadahIsi, state });
+    } catch (err) {
+      if (!wadah.isConnected) return;
+      bersihkan(wadahIsi);
+      wadahIsi.appendChild(buatKotakPesan('bahaya', err.message || 'Gagal memuat riwayat akses portal Cek Nilai.'));
+    }
+  }
+
   state.muatPanel = muatPanel;
   state.muatDaftarKegiatan = muatDaftarKegiatan;
   state.muatPeserta = muatPeserta;
+  state.muatPublikasi = muatPublikasi;
+  state.muatRiwayatAkses = muatRiwayatAkses;
 
   async function pindahKeTab(idTab, idKegOpsional = '') {
     tabAktif = idTab;
@@ -1896,6 +2662,10 @@ export function renderHalamanKegiatan(wadah, subParam = '') {
       } else {
         renderTabPesertaKegiatan({ wadah: wadahIsi, state });
       }
+    } else if (idTab === 'publikasi') {
+      await muatPublikasi(state.idTaDipilih);
+    } else if (idTab === 'riwayat-akses') {
+      await muatRiwayatAkses();
     } else {
       await muatDaftarKegiatan(state.idTaDipilih, true);
     }

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id" data-tema="light-blue" data-mode="terang">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="description" content="Portal Publik Cek Nilai Siswa E-Nilai" />
+  <title>Cek Nilai Siswa — E-Nilai</title>
+
+  <!-- Tipografi bersih untuk antarmuka dan tampilan dokumen hasil belajar -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Lembar gaya token tema (berbagi dengan panel utama) & gaya khusus portal publik -->
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/cek-nilai.css" />
+
+  <!-- Pustaka ikon garis tipis & grafik pembanding siswa (versi tetap via CDN) -->
+  <script src="https://unpkg.com/lucide@0.553.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+
+  <!-- Konfigurasi URL Web App Google Apps Script -->
+  <script src="config.js"></script>
+</head>
+<body>
+  <div id="akar-cek-nilai" class="portal-cek-nilai">
+    <div class="muat-publik">
+      <div class="pemutar-publik" aria-hidden="true"></div>
+      <p>Memuat portal Cek Nilai...</p>
+    </div>
+  </div>
+
+  <!-- Pesan pengganti apabila pengguna memicu cetak browser (Ctrl+P / Print) -->
+  <div id="pesan-anti-cetak-print" class="pesan-anti-cetak-print" aria-hidden="true">
+    <div class="kotak-anti-cetak">
+      <h1>Pencetakan Dinonaktifkan pada Portal Publik</h1>
+      <p>
+        Halaman Cek Nilai bersifat hanya-lihat untuk menjaga kerahasiaan data hasil belajar peserta didik.
+        Dokumen resmi bertanda tangan dan berstempel hanya diterbitkan melalui wali kelas atau pihak sekolah.
+      </p>
+    </div>
+  </div>
+
+  <!-- Titik masuk ringan khusus halaman publik (tanpa kode admin/guru/PDF/Excel) -->
+  <script type="module" src="js/cek-nilai.js"></script>
+</body>
+</html>

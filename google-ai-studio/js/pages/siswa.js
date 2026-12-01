@@ -8,7 +8,7 @@
  * Catatan: penyembunyian tombol di frontend hanya kosmetik; seluruh otorisasi ditegakkan di server.
  */
 
-import { ambilToken, punyaPeran } from '../auth.js';
+import { ambilPengaturanSekolah, ambilToken, punyaPeran } from '../auth.js';
 import { panggilApi } from '../api.js';
 import { navigasiKe } from '../router.js';
 import {
@@ -26,7 +26,8 @@ import {
 const TAB_SISWA = [
   { id: 'daftar', label: 'Daftar Siswa & Rombel', ikon: 'graduation-cap', khususAdmin: false },
   { id: 'impor', label: 'Impor Excel Siswa', ikon: 'file-spreadsheet', khususAdmin: true },
-  { id: 'naik-kelas', label: 'Wizard Naik Kelas', ikon: 'arrow-up-right', khususAdmin: true }
+  { id: 'naik-kelas', label: 'Wizard Naik Kelas', ikon: 'arrow-up-right', khususAdmin: true },
+  { id: 'pin', label: 'PIN Siswa', ikon: 'key-round', khususAdmin: true }
 ];
 
 const LABEL_MODE_NAIK = {
@@ -1267,6 +1268,12 @@ function renderTabDaftarSiswa({ wadah, state, bisaKelola, muatDataSiswa, pindahT
           buatSel(s.nama_kelas || 'Belum ada kelas'),
           buatSel(s.id_varian_pilihan || 'Belum dipilih'),
           buatSel(labelStatusSiswa(s.status), kelasStatusSiswa(s.status)),
+          buatElemen('td', {}, [
+            buatElemen('span', {
+              className: s.ada_pin ? 'badge-status aktif' : 'badge-status nonaktif',
+              textContent: s.ada_pin ? 'Ada PIN' : 'Belum'
+            })
+          ]),
           buatElemen('td', {}, [buatElemen('div', { className: 'aksi-baris' }, tombolAksi)])
         ])
       );
@@ -1285,6 +1292,7 @@ function renderTabDaftarSiswa({ wadah, state, bisaKelola, muatDataSiswa, pindahT
               buatElemen('th', { textContent: 'Kelas' }),
               buatElemen('th', { textContent: 'Varian Seni/Prakarya' }),
               buatElemen('th', { textContent: 'Status' }),
+              buatElemen('th', { textContent: 'PIN' }),
               buatElemen('th', { textContent: 'Aksi' })
             ])
           ]),
@@ -2514,6 +2522,471 @@ function renderTabNaikKelas({ wadah, state, muatDataSiswa }) {
 }
 
 /* ==========================================================================
+   4. TAB PIN CEK NILAI SISWA (KHUSUS ADMIN - TAHAP 5C)
+   ========================================================================== */
+
+function tampilkanModalHasilPin(hasilPin) {
+  const daftar = (hasilPin && hasilPin.daftar_pin_sekali_lihat) || [];
+  if (daftar.length === 0) {
+    tampilkanToast(
+      hasilPin && hasilPin.jumlah_dilewati > 0
+        ? `Tidak ada PIN baru dibuat (${hasilPin.jumlah_dilewati} siswa sudah memiliki PIN).`
+        : 'Tidak ada siswa yang memenuhi target pembuatan PIN.',
+      'info'
+    );
+    return;
+  }
+
+  const infoTambahan = hasilPin.jumlah_dilewati > 0
+    ? ` (${hasilPin.jumlah_dilewati} siswa dilewati karena sudah memiliki PIN)`
+    : '';
+
+  const isi = buatElemen('div', { style: 'display:flex; flex-direction:column; gap:14px;' }, [
+    buatKotakPesan(
+      'peringatan',
+      `PIN 6 digit untuk ${daftar.length} siswa${infoTambahan} hanya ditampilkan SATU KALI ini saja. Server hanya menyimpan bentuk ter-hash. Unduh berkas Excel sekarang sebelum menutup jendela ini.`
+    ),
+    buatElemen('div', { className: 'pembungkus-tabel', style: 'max-height:380px; overflow:auto;' }, [
+      buatElemen('table', { className: 'tabel-data' }, [
+        buatElemen('thead', {}, [
+          buatElemen('tr', {}, [
+            buatElemen('th', { textContent: 'No' }),
+            buatElemen('th', { textContent: 'Kelas' }),
+            buatElemen('th', { textContent: 'NISN' }),
+            buatElemen('th', { textContent: 'NIS' }),
+            buatElemen('th', { textContent: 'Nama Siswa' }),
+            buatElemen('th', { textContent: 'PIN 6 Digit' })
+          ])
+        ]),
+        buatElemen(
+          'tbody',
+          {},
+          daftar.map((item, idx) =>
+            buatElemen('tr', {}, [
+              buatSel(idx + 1, 'kolom-angka'),
+              buatSel(item.nama_kelas || '-'),
+              buatSel(item.nisn || '-', 'angka-tabular'),
+              buatSel(item.nis || '-', 'angka-tabular'),
+              buatSel(item.nama || '-'),
+              buatElemen('td', {
+                className: 'angka-tabular',
+                style: 'font-weight:700; letter-spacing:1.5px; font-family:ui-monospace, monospace;',
+                textContent: item.pin
+              })
+            ])
+          )
+        )
+      ])
+    ])
+  ]);
+
+  const modal = tampilkanModal({
+    judul: `Daftar PIN Cek Nilai Baru (${daftar.length} Siswa)`,
+    isi,
+    lebar: true,
+    kaki: [
+      buatElemen('button', {
+        type: 'button',
+        className: 'tombol tombol-utama',
+        onClick: () => {
+          const tglStr = new Date().toISOString().slice(0, 10);
+          const barisExcel = daftar.map((item, idx) => ({
+            No: idx + 1,
+            Kelas: item.nama_kelas || '-',
+            NISN: item.nisn || '-',
+            NIS: item.nis || '-',
+            'Nama Siswa': item.nama || '-',
+            'PIN Cek Nilai': String(item.pin || '')
+          }));
+          unduhExcelDariObjek(`daftar_pin_cek_nilai_${tglStr}.xlsx`, 'PIN Siswa', barisExcel);
+          tampilkanToast('Daftar PIN berhasil diunduh ke berkas Excel.', 'sukses');
+        }
+      }, [ikonLucide('download'), buatElemen('span', { textContent: 'Unduh Daftar PIN (Excel)' })]),
+      buatElemen('button', {
+        type: 'button',
+        className: 'tombol tombol-sekunder',
+        onClick: () => modal.tutup()
+      }, [buatElemen('span', { textContent: 'Saya Sudah Simpan, Tutup' })])
+    ]
+  });
+}
+
+function renderTabPinSiswa({ wadah, state, muatDataSiswa }) {
+  bersihkan(wadah);
+  const dataMaster = state.dataMaster;
+  if (!dataMaster) return;
+
+  const peng = ambilPengaturanSekolah();
+  const wajibPin = String(peng.wajib_pin_siswa || 'tidak').trim() === 'ya';
+  const semuaSiswa = dataMaster.daftar || [];
+  const siswaAktif = semuaSiswa.filter((s) => s.status === 'aktif');
+  const ring = dataMaster.ringkasan || {};
+  const daftarKelas = dataMaster.kelas || [];
+  const daftarTa = dataMaster.tahun_ajaran || [];
+  const totalPunyaPin = typeof ring.total_punya_pin === 'number'
+    ? ring.total_punya_pin
+    : siswaAktif.filter((s) => s.ada_pin).length;
+  const belumPunyaPin = Math.max(0, siswaAktif.length - totalPunyaPin);
+
+  wadah.appendChild(
+    buatKotakPesan(
+      wajibPin ? 'sukses' : 'info',
+      wajibPin
+        ? 'Fitur PIN Portal Cek Nilai saat ini AKTIF. Siswa wajib memasukkan NISN/NIS, tanggal lahir, dan PIN 6 digit.'
+        : 'Fitur PIN Portal Cek Nilai saat ini NONAKTIF di Pengaturan Sekolah. Anda tetap dapat menyiapkan PIN siswa terlebih dahulu, lalu mengaktifkannya di Pengaturan Sekolah.'
+    )
+  );
+
+  wadah.appendChild(
+    buatElemen('section', { className: 'grid-kpi', style: 'margin:14px 0 16px;' }, [
+      buatElemen('article', { className: 'kartu-kpi' }, [
+        buatElemen('span', { className: 'label-kpi', textContent: 'Siswa Aktif' }),
+        buatElemen('span', { className: 'nilai-kpi angka-tabular', textContent: String(siswaAktif.length) }),
+        buatElemen('span', { className: 'keterangan-kpi', textContent: 'Target penerima PIN portal' })
+      ]),
+      buatElemen('article', { className: 'kartu-kpi' }, [
+        buatElemen('span', { className: 'label-kpi', textContent: 'Sudah Memiliki PIN' }),
+        buatElemen('span', { className: 'nilai-kpi angka-tabular', textContent: String(totalPunyaPin) }),
+        buatElemen('span', { className: 'keterangan-kpi', textContent: 'Tersimpan aman dalam bentuk hash' })
+      ]),
+      buatElemen('article', { className: 'kartu-kpi' }, [
+        buatElemen('span', { className: 'label-kpi', textContent: 'Belum Punya PIN' }),
+        buatElemen('span', { className: 'nilai-kpi angka-tabular', textContent: String(belumPunyaPin) }),
+        buatElemen('span', { className: 'keterangan-kpi', textContent: 'Dapat dibuat sekaligus di bawah' })
+      ]),
+      buatElemen('article', { className: 'kartu-kpi' }, [
+        buatElemen('span', { className: 'label-kpi', textContent: 'Tanpa Tanggal Lahir' }),
+        buatElemen('span', { className: 'nilai-kpi angka-tabular', textContent: String(ring.total_tanpa_tgl_lahir || 0) }),
+        buatElemen('span', { className: 'keterangan-kpi', textContent: 'Perlu dilengkapi untuk Cek Nilai' })
+      ])
+    ])
+  );
+
+  // Panel Pembuatan & Reset PIN Batch
+  const selectKelasBatch = buatElemen(
+    'select',
+    { className: 'kontrol-input', style: 'min-width:170px;', 'aria-label': 'Pilih kelas target PIN' },
+    daftarKelas.length > 0
+      ? daftarKelas.map((k) =>
+          buatElemen('option', { value: k.id_kelas, textContent: `Kelas ${k.nama_kelas}` })
+        )
+      : [buatElemen('option', { value: '', textContent: 'Belum ada kelas' })]
+  );
+  const cbTimpaPin = buatElemen('input', { type: 'checkbox' });
+
+  async function jalankanBuatPinBatch(payload, labelKonfirmasi = '') {
+    const eksekusi = async () => {
+      const res = await panggilApi(
+        'buatPinSiswaBatch',
+        { id_ta: dataMaster.id_ta, ...payload },
+        ambilToken()
+      );
+      state.dataMaster = res;
+      renderTabPinSiswa({ wadah, state, muatDataSiswa });
+      if (res.hasil_pin) {
+        tampilkanModalHasilPin(res.hasil_pin);
+      }
+    };
+
+    if (labelKonfirmasi) {
+      tampilkanDialogKonfirmasi({
+        judul: 'Konfirmasi Pembuatan PIN Siswa',
+        pesan: labelKonfirmasi,
+        labelSetuju: 'Buat PIN 6 Digit',
+        onSetuju: eksekusi
+      });
+    } else {
+      try {
+        await eksekusi();
+      } catch (err) {
+        tampilkanToast(err.message || 'Gagal membuat PIN siswa.', 'bahaya');
+      }
+    }
+  }
+
+  async function jalankanResetPin(payload, pesanKonfirmasi) {
+    tampilkanDialogKonfirmasi({
+      judul: 'Konfirmasi Reset PIN Siswa',
+      pesan: pesanKonfirmasi,
+      labelSetuju: 'Reset PIN',
+      bahaya: true,
+      onSetuju: async () => {
+        const res = await panggilApi(
+          'resetPinSiswa',
+          { id_ta: dataMaster.id_ta, ...payload },
+          ambilToken()
+        );
+        state.dataMaster = res;
+        tampilkanToast(`Berhasil mereset PIN untuk ${res.jumlah_direset || 0} siswa.`, 'sukses');
+        renderTabPinSiswa({ wadah, state, muatDataSiswa });
+      }
+    });
+  }
+
+  wadah.appendChild(
+    buatElemen('section', { className: 'kartu', style: 'margin-bottom:16px; display:flex; flex-direction:column; gap:14px;' }, [
+      buatElemen('div', { style: 'display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;' }, [
+        buatElemen('div', {}, [
+          buatElemen('h2', { className: 'judul-kartu', style: 'margin-bottom:4px;', textContent: 'Buat & Kelola PIN 6 Digit Massal' }),
+          buatElemen('p', {
+            className: 'teks-sekunder-kecil',
+            textContent: 'PIN dibuat acak 6 digit angka. PIN lama tidak dapat dilihat kembali karena tersimpan ter-hash—buat ulang PIN bila siswa lupa.'
+          })
+        ]),
+        buatElemen('button', {
+          type: 'button',
+          className: 'tombol tombol-sekunder tombol-kecil',
+          onClick: () => navigasiKe('#pengaturan')
+        }, [ikonLucide('settings'), buatElemen('span', { textContent: 'Buka Pengaturan Sekolah' })])
+      ]),
+
+      buatElemen('div', { style: 'display:flex; flex-wrap:wrap; gap:10px; align-items:center;' }, [
+        buatElemen('button', {
+          type: 'button',
+          className: 'tombol tombol-utama',
+          disabled: belumPunyaPin === 0,
+          onClick: () =>
+            jalankanBuatPinBatch(
+              { mode: 'belum_punya_pin' },
+              `Buat PIN acak 6 digit untuk ${belumPunyaPin} siswa aktif yang belum memiliki PIN?`
+            )
+        }, [ikonLucide('key-round'), buatElemen('span', { textContent: `Buat PIN untuk yang Belum Punya (${belumPunyaPin})` })]),
+
+        buatElemen('button', {
+          type: 'button',
+          className: 'tombol tombol-sekunder',
+          disabled: siswaAktif.length === 0,
+          onClick: () =>
+            jalankanBuatPinBatch(
+              { mode: 'semua' },
+              `Buat ulang PIN acak 6 digit untuk SELURUH ${siswaAktif.length} siswa aktif? PIN lama seluruh siswa akan diganti dan tidak berlaku lagi.`
+            )
+        }, [ikonLucide('refresh-cw'), buatElemen('span', { textContent: 'Buat Ulang Semua Siswa Aktif' })]),
+
+        buatElemen('button', {
+          type: 'button',
+          className: 'tombol tombol-bahaya',
+          disabled: totalPunyaPin === 0,
+          onClick: () =>
+            jalankanResetPin(
+              { mode: 'semua' },
+              `Hapus seluruh PIN (${totalPunyaPin} siswa)? Siswa tidak akan memiliki PIN sampai dibuat ulang.`
+            )
+        }, [ikonLucide('trash-2'), buatElemen('span', { textContent: 'Reset Semua PIN' })])
+      ]),
+
+      buatElemen('div', {
+        style: 'display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding-top:12px; border-top:1px solid var(--border-halus);'
+      }, [
+        buatElemen('span', { className: 'teks-sekunder-kecil', style: 'font-weight:600;', textContent: 'Aksi per Kelas:' }),
+        selectKelasBatch,
+        buatElemen('label', { className: 'item-centang' }, [
+          cbTimpaPin,
+          buatElemen('span', { textContent: 'Timpa PIN yang sudah ada' })
+        ]),
+        buatElemen('button', {
+          type: 'button',
+          className: 'tombol tombol-sekunder tombol-kecil',
+          disabled: daftarKelas.length === 0,
+          onClick: () => {
+            const idKls = selectKelasBatch.value;
+            if (!idKls) return;
+            jalankanBuatPinBatch(
+              { mode: 'per_kelas', id_kelas: idKls, timpa_yang_ada: cbTimpaPin.checked },
+              `Buat PIN 6 digit untuk kelas terpilih${cbTimpaPin.checked ? ' (termasuk mengganti PIN lama)' : ' (hanya yang belum punya PIN)'}?`
+            );
+          }
+        }, [ikonLucide('key-round'), buatElemen('span', { textContent: 'Buat PIN Kelas Ini' })]),
+        buatElemen('button', {
+          type: 'button',
+          className: 'tombol tombol-bahaya tombol-kecil',
+          disabled: daftarKelas.length === 0,
+          onClick: () => {
+            const idKls = selectKelasBatch.value;
+            if (!idKls) return;
+            jalankanResetPin(
+              { mode: 'per_kelas', id_kelas: idKls },
+              'Reset seluruh PIN siswa di kelas terpilih?'
+            );
+          }
+        }, [ikonLucide('rotate-ccw'), buatElemen('span', { textContent: 'Reset PIN Kelas Ini' })])
+      ])
+    ])
+  );
+
+  // Filter & Tabel PIN per Siswa
+  const selectTa = buatElemen(
+    'select',
+    {
+      className: 'kontrol-input',
+      'aria-label': 'Pilih Tahun Ajaran PIN',
+      onChange: () => {
+        state.idTaDipilih = selectTa.value;
+        muatDataSiswa(selectTa.value);
+      }
+    },
+    daftarTa.map((t) =>
+      buatElemen('option', {
+        value: t.id_ta,
+        selected: t.id_ta === dataMaster.id_ta,
+        textContent: `TA ${t.nama}${t.aktif ? ' (Aktif)' : ''}`
+      })
+    )
+  );
+  const inputCariPin = buatElemen('input', {
+    type: 'search',
+    className: 'kontrol-input input-cari',
+    placeholder: 'Cari nama, NISN, atau NIS...',
+    value: state.cariPin || ''
+  });
+  const selKelasFilterPin = buatElemen(
+    'select',
+    { className: 'kontrol-input', 'aria-label': 'Filter kelas daftar PIN' },
+    [
+      buatElemen('option', { value: '', textContent: 'Semua Kelas' }),
+      ...daftarKelas.map((k) =>
+        buatElemen('option', {
+          value: k.id_kelas,
+          selected: state.filterKelasPin === k.id_kelas,
+          textContent: `Kelas ${k.nama_kelas}`
+        })
+      )
+    ]
+  );
+  const selStatusPin = buatElemen(
+    'select',
+    { className: 'kontrol-input', 'aria-label': 'Filter status PIN' },
+    [
+      { value: '', label: 'Semua Status PIN' },
+      { value: 'sudah', label: 'Sudah Punya PIN' },
+      { value: 'belum', label: 'Belum Punya PIN' }
+    ].map((o) => buatElemen('option', { value: o.value, selected: state.filterStatusPin === o.value, textContent: o.label }))
+  );
+
+  const wadahTabelPin = buatElemen('div');
+  wadah.appendChild(
+    buatElemen('div', { className: 'bilah-alat' }, [
+      buatElemen('div', { className: 'kelompok-filter' }, [selectTa, inputCariPin, selKelasFilterPin, selStatusPin])
+    ])
+  );
+  wadah.appendChild(wadahTabelPin);
+
+  function renderTabelPin() {
+    bersihkan(wadahTabelPin);
+    const q = (state.cariPin || '').trim().toLowerCase();
+    const list = siswaAktif.filter((s) => {
+      if (state.filterKelasPin && s.id_kelas !== state.filterKelasPin) return false;
+      if (state.filterStatusPin === 'sudah' && !s.ada_pin) return false;
+      if (state.filterStatusPin === 'belum' && s.ada_pin) return false;
+      if (q) {
+        const teks = [s.nama, s.nisn, s.nis, s.nama_kelas].join(' ').toLowerCase();
+        if (!teks.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (list.length === 0) {
+      wadahTabelPin.appendChild(buatKotakPesan('info', 'Tidak ada siswa aktif yang cocok dengan filter saat ini.'));
+      segarkanIkon(wadahTabelPin);
+      return;
+    }
+
+    const batasTampil = list.slice(0, 150);
+    wadahTabelPin.appendChild(
+      buatElemen('div', { className: 'pembungkus-tabel' }, [
+        buatElemen('table', { className: 'tabel-data' }, [
+          buatElemen('thead', {}, [
+            buatElemen('tr', {}, [
+              buatElemen('th', { textContent: 'No' }),
+              buatElemen('th', { textContent: 'Kelas' }),
+              buatElemen('th', { textContent: 'NISN / NIS' }),
+              buatElemen('th', { textContent: 'Nama Siswa' }),
+              buatElemen('th', { textContent: 'Status PIN' }),
+              buatElemen('th', { textContent: 'Aksi' })
+            ])
+          ]),
+          buatElemen(
+            'tbody',
+            {},
+            batasTampil.map((s, idx) =>
+              buatElemen('tr', {}, [
+                buatSel(idx + 1, 'kolom-angka'),
+                buatSel(s.nama_kelas || '-'),
+                buatSel(`${s.nisn || '-'} / ${s.nis || '-'}`, 'angka-tabular'),
+                buatSel(s.nama || '-'),
+                buatElemen('td', {}, [
+                  buatElemen('span', {
+                    className: s.ada_pin ? 'badge-status aktif' : 'badge-status nonaktif',
+                    textContent: s.ada_pin ? 'Sudah Ada PIN' : 'Belum Ada PIN'
+                  })
+                ]),
+                buatElemen('td', {}, [
+                  buatElemen('div', { className: 'aksi-baris' }, [
+                    buatElemen('button', {
+                      type: 'button',
+                      className: 'tombol tombol-sekunder tombol-kecil',
+                      onClick: () =>
+                        jalankanBuatPinBatch(
+                          { mode: 'satu_siswa', id_siswa: s.id_siswa },
+                          s.ada_pin
+                            ? `Buat PIN 6 digit baru untuk "${s.nama}"? PIN lamanya tidak akan berlaku lagi.`
+                            : ''
+                        )
+                    }, [
+                      ikonLucide('key-round'),
+                      buatElemen('span', { textContent: s.ada_pin ? 'Acak Ulang PIN' : 'Buat PIN' })
+                    ]),
+                    s.ada_pin
+                      ? buatElemen('button', {
+                          type: 'button',
+                          className: 'tombol tombol-bahaya tombol-kecil',
+                          onClick: () =>
+                            jalankanResetPin(
+                              { mode: 'satu_siswa', id_siswa: s.id_siswa },
+                              `Hapus PIN milik "${s.nama}"?`
+                            )
+                        }, [buatElemen('span', { textContent: 'Reset' })])
+                      : null
+                  ])
+                ])
+              ])
+            )
+          )
+        ])
+      ])
+    );
+
+    if (list.length > 150) {
+      wadahTabelPin.appendChild(
+        buatElemen('p', {
+          className: 'teks-sekunder-kecil',
+          style: 'margin-top:8px;',
+          textContent: `Menampilkan 150 baris pertama dari ${list.length} siswa. Gunakan filter kelas atau pencarian untuk menyaring.`
+        })
+      );
+    }
+
+    segarkanIkon(wadahTabelPin);
+  }
+
+  inputCariPin.addEventListener('input', () => {
+    state.cariPin = inputCariPin.value;
+    renderTabelPin();
+  });
+  selKelasFilterPin.addEventListener('change', () => {
+    state.filterKelasPin = selKelasFilterPin.value;
+    renderTabelPin();
+  });
+  selStatusPin.addEventListener('change', () => {
+    state.filterStatusPin = selStatusPin.value;
+    renderTabelPin();
+  });
+
+  renderTabelPin();
+  segarkanIkon(wadah);
+}
+
+/* ==========================================================================
    TITIK MASUK HALAMAN SISWA
    ========================================================================== */
 
@@ -2557,7 +3030,10 @@ export function renderHalamanSiswa(wadah, subTabAwal = 'daftar') {
     perHalaman: 25,
     wizardTaSumber: '',
     wizardTaTujuan: '',
-    wizardMode: '8_ke_9'
+    wizardMode: '8_ke_9',
+    cariPin: '',
+    filterKelasPin: '',
+    filterStatusPin: ''
   };
 
   const kepala = buatElemen('header', { className: 'kepala-halaman' }, [
@@ -2590,7 +3066,8 @@ export function renderHalamanSiswa(wadah, subTabAwal = 'daftar') {
       const teks = labelSpan ? labelSpan.textContent : '';
       const harusAktif =
         (idTab === 'naik-kelas' && teks === 'Wizard Naik Kelas') ||
-        (idTab !== 'naik-kelas' && (teks === 'Data Siswa' || teks === 'Data Siswa (Lihat)'));
+        (idTab === 'pin' && teks === 'PIN Siswa') ||
+        (idTab !== 'naik-kelas' && idTab !== 'pin' && (teks === 'Data Siswa' || teks === 'Data Siswa (Lihat)'));
       btn.classList.toggle('aktif', harusAktif);
     });
   }
@@ -2645,6 +3122,8 @@ export function renderHalamanSiswa(wadah, subTabAwal = 'daftar') {
       renderTabImporSiswa({ wadah: wadahIsi, state, muatDataSiswa, pindahTab });
     } else if (tabAktif === 'naik-kelas' && bisaKelola) {
       renderTabNaikKelas({ wadah: wadahIsi, state, muatDataSiswa });
+    } else if (tabAktif === 'pin' && bisaKelola) {
+      renderTabPinSiswa({ wadah: wadahIsi, state, muatDataSiswa });
     } else {
       renderTabDaftarSiswa({ wadah: wadahIsi, state, bisaKelola, muatDataSiswa, pindahTab });
     }

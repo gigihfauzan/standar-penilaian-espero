@@ -164,7 +164,17 @@ export function renderHalamanLogin(wadah) {
         })
       ])
     ]),
-    form
+    form,
+    buatElemen('div', {
+      style: 'margin-top:16px; padding-top:14px; border-top:1px solid var(--batas-halus); text-align:center; font-size:13px; color:var(--teks-sekunder);'
+    }, [
+      buatElemen('span', { textContent: 'Siswa atau orang tua? ' }),
+      buatElemen('a', {
+        href: 'cek-nilai.html',
+        style: 'color:var(--aksen); font-weight:600; text-decoration:none;',
+        textContent: 'Buka Halaman Cek Nilai'
+      })
+    ])
   ]);
 
   const bagianWadah = [kartuAuth];

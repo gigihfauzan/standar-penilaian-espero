@@ -89,13 +89,16 @@ const JUDUL_SUB_MASTER = {
 const JUDUL_SUB_SISWA = {
   daftar: 'Daftar Siswa & Rombel',
   impor: 'Impor Excel Siswa',
-  'naik-kelas': 'Wizard Naik Kelas'
+  'naik-kelas': 'Wizard Naik Kelas',
+  pin: 'PIN Siswa'
 };
 
 const JUDUL_SUB_KEGIATAN = {
   panel: 'Panel Standar Penilaian',
   daftar: 'Kegiatan Penilaian',
-  peserta: 'Peserta Kegiatan'
+  peserta: 'Peserta Kegiatan',
+  publikasi: 'Publikasi Nilai',
+  'riwayat-akses': 'Riwayat Cek Nilai'
 };
 
 /**
@@ -141,7 +144,9 @@ function susunGrupMenu() {
       { label: 'Peserta Kegiatan', hash: '#kegiatan/peserta', ikon: 'users', aktif: true },
       { label: 'Pantau Progres', hash: '#progres', ikon: 'bar-chart-2', aktif: true },
       { label: 'Impor Excel Guru', hash: '#impor-nilai', ikon: 'file-spreadsheet', aktif: true },
-      { label: 'Unduh Laporan Resmi', hash: '#laporan', ikon: 'printer', aktif: true }
+      { label: 'Unduh Laporan Resmi', hash: '#laporan', ikon: 'printer', aktif: true },
+      { label: 'Publikasi Nilai', hash: '#kegiatan/publikasi', ikon: 'globe', aktif: true },
+      { label: 'Riwayat Cek Nilai', hash: '#kegiatan/riwayat-akses', ikon: 'history', aktif: true }
     ];
     if (!punyaPeran('admin')) {
       itemStandar.push(
@@ -192,6 +197,7 @@ function susunGrupMenu() {
         { label: 'Slot & Varian Mapel', hash: '#master/mapel', ikon: 'book-open', aktif: true },
         { label: 'Penugasan Guru', hash: '#master/penugasan', ikon: 'clipboard-list', aktif: true },
         { label: 'Data Siswa', hash: '#siswa/daftar', ikon: 'graduation-cap', aktif: true },
+        { label: 'PIN Siswa', hash: '#siswa/pin', ikon: 'key-round', aktif: true },
         { label: 'Wizard Naik Kelas', hash: '#siswa/naik-kelas', ikon: 'arrow-up-right', aktif: true },
         { label: 'Arsip & Cadangan', hash: '#tahap/arsip-backup', ikon: 'archive', tahap: '6A' }
       ]

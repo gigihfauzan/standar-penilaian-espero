@@ -136,7 +136,10 @@ export async function renderHalamanPengaturan(wadah) {
 
   bersihkan(wadah);
   const awal = ambilPengaturanSekolah();
-  const nilaiForm = { ...awal };
+  const nilaiForm = {
+    ...awal,
+    wajib_pin_siswa: awal.wajib_pin_siswa || 'tidak'
+  };
 
   const wadahPesan = buatElemen('div');
   let sedangMenyimpan = false;
@@ -404,6 +407,21 @@ export async function renderHalamanPengaturan(wadah) {
           { value: 'tidak', label: 'Sembunyikan pembanding rata-rata' }
         ], 'Menjadi setelan awal saat membuat kegiatan penilaian baru.')
       ])
+    ]),
+
+    // Bagian 3C: Portal Publik Cek Nilai Siswa
+    buatElemen('div', { className: 'bagian-formulir' }, [
+      buatElemen('h2', { className: 'judul-bagian-formulir', textContent: 'Keamanan Portal Cek Nilai Siswa' }),
+      buatSelect(
+        'set-wajib-pin-siswa',
+        'Keamanan Portal Cek Nilai: PIN 6 Digit',
+        'wajib_pin_siswa',
+        [
+          { value: 'tidak', label: 'Nonaktif (NISN/NIS + Tanggal Lahir)' },
+          { value: 'ya', label: 'Wajibkan PIN 6 Digit (NISN/NIS + Tanggal Lahir + PIN)' }
+        ],
+        'Jika diaktifkan, siswa/orang tua harus memasukkan PIN 6 digit saat membuka halaman cek-nilai.html. Admin dapat membuat & membagikan PIN di menu Data Siswa → PIN Siswa.'
+      )
     ]),
 
     // Bagian 4: Logo Sekolah
