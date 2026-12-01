@@ -24,6 +24,7 @@ import {
   ikonLucide,
   segarkanIkon
 } from '../ui.js';
+import { bukaDialogUnduhGrafik, bukaDialogUnduhLaporan } from './laporan.js';
 
 const KUNCI_SESI_KEG = 'enilai_pemantauan_keg_v1';
 const KUNCI_SESI_FINAL = 'enilai_pemantauan_final_v1';
@@ -817,6 +818,23 @@ export function renderHalamanPemantauan(wadah, parameter) {
       })
     ]);
 
+    const tombolUnduhKelas = konteks && konteks.mode_akses !== 'hanya_lihat_sekolah'
+      ? buatElemen('button', {
+          type: 'button',
+          className: 'tombol tombol-utama',
+          onClick: () =>
+            bukaDialogUnduhLaporan({
+              idKegiatan: idKegiatanTerpilih,
+              jenisLaporan: 'kelas',
+              idKelas: data.kelas ? data.kelas.id_kelas : idKelasTerpilih,
+              hanyaFinal
+            })
+        }, [
+          ikonLucide('printer'),
+          buatElemen('span', { textContent: 'Unduh Laporan' })
+        ])
+      : null;
+
     wadahKonten.appendChild(
       buatElemen('div', { className: 'bilah-alat' }, [
         buatElemen('div', { className: 'kelompok-filter' }, [
@@ -824,12 +842,14 @@ export function renderHalamanPemantauan(wadah, parameter) {
           inputCari,
           selectUrut,
           cekPerluPerhatian
-        ])
+        ]),
+        tombolUnduhKelas
       ])
     );
 
     perbaruiIsiTabelKelas();
     wadahKonten.appendChild(wadahTabelKelas);
+    segarkanIkon(wadahKonten);
 
     const blokVarian = renderTabelRekapVarian(
       data.rekap_varian,
@@ -990,6 +1010,23 @@ export function renderHalamanPemantauan(wadah, parameter) {
       );
     }
 
+    const tombolUnduhParalel = konteks && konteks.mode_akses === 'penuh'
+      ? buatElemen('button', {
+          type: 'button',
+          className: 'tombol tombol-utama',
+          onClick: () =>
+            bukaDialogUnduhLaporan({
+              idKegiatan: idKegiatanTerpilih,
+              jenisLaporan: 'paralel',
+              tingkat: data.tingkat || tingkatParalel,
+              hanyaFinal
+            })
+        }, [
+          ikonLucide('printer'),
+          buatElemen('span', { textContent: 'Unduh Laporan' })
+        ])
+      : null;
+
     wadahKonten.appendChild(
       buatElemen('div', { className: 'bilah-alat' }, [
         buatElemen('div', { className: 'kelompok-filter' }, [
@@ -997,12 +1034,14 @@ export function renderHalamanPemantauan(wadah, parameter) {
           selectFilterKelas,
           inputCari,
           selectUrut
-        ])
+        ]),
+        tombolUnduhParalel
       ])
     );
 
     perbaruiIsiTabelParalel();
     wadahKonten.appendChild(wadahTabelParalel);
+    segarkanIkon(wadahKonten);
 
     const blokVarian = renderTabelRekapVarian(
       data.rekap_varian,
@@ -1197,6 +1236,22 @@ export function renderHalamanPemantauan(wadah, parameter) {
       if (blokVarianTg) wadahMatriksRekap.appendChild(blokVarianTg);
     }
 
+    const tombolUnduhRekap = konteks && konteks.mode_akses === 'penuh'
+      ? buatElemen('button', {
+          type: 'button',
+          className: 'tombol tombol-utama',
+          onClick: () =>
+            bukaDialogUnduhLaporan({
+              idKegiatan: idKegiatanTerpilih,
+              jenisLaporan: 'rekap',
+              hanyaFinal
+            })
+        }, [
+          ikonLucide('printer'),
+          buatElemen('span', { textContent: 'Unduh Laporan Rekap' })
+        ])
+      : null;
+
     // Pemilih tingkat untuk matriks heatmap
     const bilahTingkat = buatElemen(
       'div',
@@ -1221,13 +1276,15 @@ export function renderHalamanPemantauan(wadah, parameter) {
             btn.dataset.tg = tg;
             return btn;
           })
-        )
+        ),
+        tombolUnduhRekap
       ]
     );
 
     wadahKonten.appendChild(bilahTingkat);
     gambarMatriksTingkat();
     wadahKonten.appendChild(wadahMatriksRekap);
+    segarkanIkon(wadahKonten);
 
     // Rekap perbandingan varian tingkat sekolah (mis. Seni Budaya vs Prakarya seluruh sekolah)
     if (ringSek.rekap_varian && ringSek.rekap_varian.length > 0) {
@@ -1433,6 +1490,31 @@ export function renderHalamanPemantauan(wadah, parameter) {
         buatElemen('div', { className: 'wadah-kanvas-grafik' }, [kanvas3])
       ])
     ]);
+
+    if (konteks && konteks.mode_akses === 'penuh') {
+      wadahTarget.appendChild(
+        buatElemen('div', { className: 'bilah-alat', style: 'margin-bottom:14px;' }, [
+          buatElemen('div', {
+            className: 'teks-sekunder-kecil',
+            textContent: 'Ekspor grafik tingkat dalam format PNG, PDF landscape, atau Excel (gambar / grafik asli dapat diedit).'
+          }),
+          buatElemen('button', {
+            type: 'button',
+            className: 'tombol tombol-utama',
+            onClick: () =>
+              bukaDialogUnduhGrafik({
+                idKegiatan: idKegiatanTerpilih,
+                tingkat: tingkatGrafik1 || 'semua',
+                hanyaFinal
+              })
+          }, [
+            ikonLucide('download'),
+            buatElemen('span', { textContent: 'Unduh Grafik' })
+          ])
+        ])
+      );
+      segarkanIkon(wadahTarget);
+    }
 
     wadahTarget.appendChild(gridGrafik);
 

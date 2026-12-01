@@ -52,7 +52,14 @@ const PENGATURAN_AWAL_DEMO = {
   tema_bawaan: 'light-blue',
   mode_gelap_bawaan: 'tidak',
   logo_data_uri: '',
-  jenis_kegiatan: 'ASLM,ASAS,ASAT,Lainnya'
+  jenis_kegiatan: 'ASLM,ASAS,ASAT,Lainnya',
+  laporan_kertas_default: 'F4',
+  laporan_tampil_logo_default: 'tidak',
+  laporan_tampil_alamat_default: 'tidak',
+  laporan_nomor_halaman_default: 'ya',
+  laporan_tanda_varian_default: 'ya',
+  laporan_tampil_peringkat_siswa_default: 'ya',
+  laporan_tampil_pembanding_siswa_default: 'ya'
 };
 
 const AKUN_AWAL_DEMO = [
@@ -666,6 +673,14 @@ function pastikanMigrasiDbDemo(db) {
       berubah = true;
     }
   }
+  if (db.pengaturan) {
+    for (const [kDef, vDef] of Object.entries(PENGATURAN_AWAL_DEMO)) {
+      if (db.pengaturan[kDef] === undefined) {
+        db.pengaturan[kDef] = vDef;
+        berubah = true;
+      }
+    }
+  }
   if (berubah) simpanDbDemo(db);
   return db;
 }
@@ -994,7 +1009,14 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
       tema_bawaan: String(data.tema_bawaan || 'light-blue').trim(),
       mode_gelap_bawaan: data.mode_gelap_bawaan === 'ya' ? 'ya' : 'tidak',
       logo_data_uri: String(data.logo_data_uri || '').trim(),
-      jenis_kegiatan: String(data.jenis_kegiatan || 'ASLM,ASAS,ASAT,Lainnya').trim()
+      jenis_kegiatan: String(data.jenis_kegiatan || 'ASLM,ASAS,ASAT,Lainnya').trim(),
+      laporan_kertas_default: String(data.laporan_kertas_default || 'F4').toUpperCase() === 'A4' ? 'A4' : 'F4',
+      laporan_tampil_logo_default: data.laporan_tampil_logo_default === 'ya' ? 'ya' : 'tidak',
+      laporan_tampil_alamat_default: data.laporan_tampil_alamat_default === 'ya' ? 'ya' : 'tidak',
+      laporan_nomor_halaman_default: data.laporan_nomor_halaman_default === 'tidak' ? 'tidak' : 'ya',
+      laporan_tanda_varian_default: data.laporan_tanda_varian_default === 'tidak' ? 'tidak' : 'ya',
+      laporan_tampil_peringkat_siswa_default: data.laporan_tampil_peringkat_siswa_default === 'tidak' ? 'tidak' : 'ya',
+      laporan_tampil_pembanding_siswa_default: data.laporan_tampil_pembanding_siswa_default === 'tidak' ? 'tidak' : 'ya'
     };
     simpanDbDemo(db);
     return balasanSukses({ ...db.pengaturan });
@@ -2430,7 +2452,9 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
       boleh_kelola,
       pengaturan_kegiatan: {
         daftar_jenis: daftarJenis.length > 0 ? daftarJenis : ['ASLM', 'ASAS', 'ASAT', 'Lainnya'],
-        kktp_sekolah_default: parseInt(db.pengaturan.kktp_sekolah_default || '75', 10) || 75
+        kktp_sekolah_default: parseInt(db.pengaturan.kktp_sekolah_default || '75', 10) || 75,
+        tampil_peringkat_siswa_default: String(db.pengaturan.laporan_tampil_peringkat_siswa_default || 'ya') !== 'tidak',
+        tampil_pembanding_siswa_default: String(db.pengaturan.laporan_tampil_pembanding_siswa_default || 'ya') !== 'tidak'
       },
       slot_per_tingkat: susunSlotPerTingkatDemo(idTa),
       daftar
@@ -2455,8 +2479,10 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
     const dipublikasikan = Boolean(data.dipublikasikan);
     const publikasi_buka = String(data.publikasi_buka || '').trim();
     const publikasi_tutup = String(data.publikasi_tutup || '').trim();
-    const tampil_peringkat_siswa = Boolean(data.tampil_peringkat_siswa);
-    const tampil_pembanding_siswa = Boolean(data.tampil_pembanding_siswa);
+    const defaultPeringkatDemo = String(db.pengaturan.laporan_tampil_peringkat_siswa_default || 'ya') !== 'tidak';
+    const defaultPembandingDemo = String(db.pengaturan.laporan_tampil_pembanding_siswa_default || 'ya') !== 'tidak';
+    const tampil_peringkat_siswa = data.tampil_peringkat_siswa === undefined ? defaultPeringkatDemo : Boolean(data.tampil_peringkat_siswa);
+    const tampil_pembanding_siswa = data.tampil_pembanding_siswa === undefined ? defaultPembandingDemo : Boolean(data.tampil_pembanding_siswa);
     const kktp_mapel = data.kktp_mapel && typeof data.kktp_mapel === 'object' ? data.kktp_mapel : {};
 
     if (!idTa || !jenis || !nama) return balasanError('VALIDASI_GAGAL', 'Tahun ajaran, jenis, dan nama kegiatan wajib diisi.');
@@ -3518,10 +3544,15 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
   const hitungMesinNilaiDemo = (kegMentah, hanyaFinal) => {
     const keg = normalisasiKegDemo(kegMentah);
     const ref = bangunRefInputDemo(keg.id_ta);
-    const petaPengguna = Object.fromEntries((db.pengguna || []).map((u) => [u.id_pengguna, u.nama_lengkap]));
+    const petaPengguna = Object.fromEntries((db.pengguna || []).map((u) => [u.id_pengguna, { nama: u.nama_lengkap, nip: u.nip || '' }]));
     const daftarKelas = (db.kelas || [])
       .filter((k) => k.id_ta === keg.id_ta && keg.tingkat_peserta.includes(String(k.tingkat)))
-      .map((k) => ({ ...k, id_wali: String(k.id_wali || '').trim(), nama_wali: k.id_wali ? (petaPengguna[k.id_wali] || '') : '' }))
+      .map((k) => ({
+        ...k,
+        id_wali: String(k.id_wali || '').trim(),
+        nama_wali: k.id_wali && petaPengguna[k.id_wali] ? petaPengguna[k.id_wali].nama : '',
+        nip_wali: k.id_wali && petaPengguna[k.id_wali] ? petaPengguna[k.id_wali].nip : ''
+      }))
       .sort((a, b) => (a.tingkat !== b.tingkat ? Number(a.tingkat) - Number(b.tingkat) : a.nama_kelas.localeCompare(b.nama_kelas)));
 
     const petaKktp = ambilPetaKktpDemo(keg);
@@ -4010,6 +4041,807 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
       remedial,
       belum_lengkap
     });
+  }
+
+  /* ========================================================================
+     TAHAP 5A: LAPORAN CETAK RESMI (PDF & EXCEL)
+     ======================================================================== */
+  const romawiTingkatDemo = (t) => ({ '7': 'VII', '8': 'VIII', '9': 'IX' }[String(t || '').trim()] || String(t || ''));
+  const formatKelasRomawiDemo = (kl) => {
+    if (!kl) return '';
+    const r = romawiTingkatDemo(kl.tingkat);
+    const rb = String(kl.rombel || '').trim() || String(kl.nama_kelas || '').replace(/^(7|8|9)/, '').trim();
+    return rb ? `${r} ${rb}` : String(kl.nama_kelas || r);
+  };
+  const evaluasiAksesLaporanDemo = () => {
+    const adalah_pengelola = punyaAkses(['standar_penilaian']);
+    const kelasWaliSemua = (db.kelas || []).filter((k) => String(k.id_wali || '').trim() === sesi.id_pengguna);
+    if (!adalah_pengelola && kelasWaliSemua.length === 0) {
+      return { error: balasanError('AKSES_DITOLAK', 'Fitur unduh laporan hanya tersedia bagi Admin, Standar Penilaian, atau Wali Kelas untuk kelas perwaliannya.') };
+    }
+    return {
+      mode_akses: adalah_pengelola ? 'penuh' : 'wali_kelas',
+      adalah_pengelola,
+      boleh_semua_laporan: adalah_pengelola,
+      boleh_matikan_belum_final: adalah_pengelola,
+      kelasWaliSemua
+    };
+  };
+  const susunPengaturanLaporanDemo = () => ({
+    nama_sekolah: String(db.pengaturan.nama_sekolah || PENGATURAN_AWAL_DEMO.nama_sekolah),
+    nama_dinas: String(db.pengaturan.nama_dinas || ''),
+    alamat_sekolah: String(db.pengaturan.alamat_sekolah || ''),
+    kontak_sekolah: String(db.pengaturan.kontak_sekolah || ''),
+    nama_kepsek: String(db.pengaturan.nama_kepsek || ''),
+    nip_kepsek: String(db.pengaturan.nip_kepsek || ''),
+    tempat_ttd: String(db.pengaturan.tempat_ttd || PENGATURAN_AWAL_DEMO.tempat_ttd),
+    format_tanggal_default: String(db.pengaturan.format_tanggal_default || 'DD MMMM YYYY'),
+    logo_data_uri: String(db.pengaturan.logo_data_uri || ''),
+    laporan_kertas_default: String(db.pengaturan.laporan_kertas_default || 'F4').toUpperCase() === 'A4' ? 'A4' : 'F4',
+    laporan_tampil_logo_default: String(db.pengaturan.laporan_tampil_logo_default || 'tidak') === 'ya',
+    laporan_tampil_alamat_default: String(db.pengaturan.laporan_tampil_alamat_default || 'tidak') === 'ya',
+    laporan_nomor_halaman_default: String(db.pengaturan.laporan_nomor_halaman_default || 'ya') !== 'tidak',
+    laporan_tanda_varian_default: String(db.pengaturan.laporan_tanda_varian_default || 'ya') !== 'tidak',
+    laporan_tampil_peringkat_siswa_default: String(db.pengaturan.laporan_tampil_peringkat_siswa_default || 'ya') !== 'tidak',
+    laporan_tampil_pembanding_siswa_default: String(db.pengaturan.laporan_tampil_pembanding_siswa_default || 'ya') !== 'tidak'
+  });
+  const hitungBelumFinalCakupanDemo = (hasilMesin, idKelasTarget) => {
+    const keg = hasilMesin.kegiatan;
+    const ref = bangunRefInputDemo(keg.id_ta);
+    let belum = 0;
+    for (const idKls of idKelasTarget) {
+      const lembar = hasilMesin.lembar_per_kelas[idKls];
+      if (!lembar) continue;
+      for (const sl of hasilMesin.slot_per_tingkat[lembar.kelas.tingkat] || []) {
+        for (const vr of sl.varian) {
+          const adaTug = Boolean(ref.petaPenugasanByKey[`${vr.id_varian}|${idKls}`]);
+          const adaPes = !sl.multi_varian
+            ? (lembar.baris_siswa || []).length > 0
+            : (lembar.baris_siswa || []).some((sw) => {
+                const p = String(sw.id_varian_pilihan || '').trim().toLowerCase();
+                return p === vr.id_varian.toLowerCase() || p === vr.nama.toLowerCase() || p === vr.singkatan.toLowerCase();
+              });
+          if (!adaPes && !adaTug) continue;
+          if (ambilStatusInputRowDemo(keg.id_kegiatan, vr.id_varian, idKls).status !== 'final') belum += 1;
+        }
+      }
+    }
+    return belum;
+  };
+  const hitungKelengkapanDemo = (barisList) => {
+    let siswa_belum_lengkap = 0;
+    let sel_kosong = 0;
+    for (const b of barisList) {
+      if (b.status_kelengkapan !== 'lengkap') siswa_belum_lengkap += 1;
+      sel_kosong += Math.max(0, (Number(b.total_slot) || 0) - (Number(b.terisi_count) || 0));
+    }
+    return { siswa_belum_lengkap, sel_kosong };
+  };
+
+  if (aksi === 'ambilKonteksLaporan') {
+    const akses = evaluasiAksesLaporanDemo();
+    if (akses.error) return akses.error;
+    const idTaDiminta = String(data.id_ta || '').trim();
+    const kegList = (db.kegiatan || []).map(normalisasiKegDemo).filter((k) => (!idTaDiminta || k.id_ta === idTaDiminta) && (akses.adalah_pengelola || k.status !== 'draft')).reverse();
+    let kegTerpilih = kegList.find((k) => k.id_kegiatan === String(data.id_kegiatan || '').trim()) || null;
+    if (!kegTerpilih && kegList.length > 0) {
+      const taAktif = (db.tahun_ajaran || []).find((t) => t.aktif) || (db.tahun_ajaran || [])[0];
+      const kandidat = taAktif ? kegList.filter((k) => k.id_ta === taAktif.id_ta) : kegList;
+      const sumber = kandidat.length > 0 ? kandidat : kegList;
+      kegTerpilih = sumber.find((k) => k.status === 'dibuka' || k.status === 'dikunci') || sumber[0];
+    }
+    const petaPengguna = Object.fromEntries((db.pengguna || []).map((u) => [u.id_pengguna, { nama: u.nama_lengkap, nip: u.nip || '' }]));
+    const daftarKelas = kegTerpilih ? (db.kelas || []).filter((kl) =>
+      kl.id_ta === kegTerpilih.id_ta &&
+      kegTerpilih.tingkat_peserta.includes(String(kl.tingkat)) &&
+      (akses.boleh_semua_laporan || String(kl.id_wali || '').trim() === sesi.id_pengguna)
+    ).map((kl) => ({
+      ...kl,
+      id_wali: String(kl.id_wali || '').trim(),
+      nama_wali: kl.id_wali && petaPengguna[kl.id_wali] ? petaPengguna[kl.id_wali].nama : '',
+      nip_wali: kl.id_wali && petaPengguna[kl.id_wali] ? petaPengguna[kl.id_wali].nip : ''
+    })).sort((a, b) => Number(a.tingkat) - Number(b.tingkat) || a.nama_kelas.localeCompare(b.nama_kelas)) : [];
+    const idTaEfektif = kegTerpilih ? kegTerpilih.id_ta : (idTaDiminta || selesaikanTa(''));
+    const taObj = (db.tahun_ajaran || []).find((t) => t.id_ta === idTaEfektif);
+    return balasanSukses({
+      mode_akses: akses.mode_akses,
+      boleh_semua_laporan: akses.boleh_semua_laporan,
+      boleh_matikan_belum_final: akses.boleh_matikan_belum_final,
+      jenis_laporan_tersedia: akses.boleh_semua_laporan ? ['kelas', 'paralel', 'rekap'] : ['kelas'],
+      tahun_ajaran: db.tahun_ajaran || [],
+      id_ta: idTaEfektif,
+      tahun_ajaran_nama: taObj ? taObj.nama : '',
+      kegiatan: kegList,
+      kegiatan_terpilih: kegTerpilih,
+      kelas: daftarKelas,
+      tingkat_tersedia: kegTerpilih ? kegTerpilih.tingkat_peserta : [],
+      pengaturan_laporan: susunPengaturanLaporanDemo()
+    });
+  }
+
+  if (aksi === 'ambilDataLaporan') {
+    const akses = evaluasiAksesLaporanDemo();
+    if (akses.error) return akses.error;
+    const jenisLaporan = String(data.jenis_laporan || 'kelas').trim().toLowerCase();
+    if (!['kelas', 'paralel', 'rekap'].includes(jenisLaporan)) return balasanError('JENIS_LAPORAN_SALAH', 'Jenis laporan tidak valid.');
+    if (!akses.boleh_semua_laporan && jenisLaporan !== 'kelas') return balasanError('AKSES_DITOLAK', 'Wali kelas hanya berhak mengunduh Lembar Nilai Kelas perwaliannya.');
+    const kegMentah = (db.kegiatan || []).find((k) => k.id_kegiatan === String(data.id_kegiatan || '').trim());
+    if (!kegMentah) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
+    const keg = normalisasiKegDemo(kegMentah);
+    if (!akses.adalah_pengelola && keg.status === 'draft') return balasanError('AKSES_DITOLAK', 'Kegiatan Draft tidak tersedia untuk diunduh.');
+
+    const hasilMesin = hitungMesinNilaiDemo(keg, Boolean(data.hanya_final));
+    const taObj = (db.tahun_ajaran || []).find((t) => t.id_ta === keg.id_ta);
+    const tahun_ajaran_nama = taObj ? taObj.nama : '';
+    const pengaturan_kop = susunPengaturanLaporanDemo();
+    const cakupan = data.cakupan && typeof data.cakupan === 'object' ? data.cakupan : {};
+
+    if (jenisLaporan === 'kelas') {
+      let mode_cakupan = String(cakupan.mode || 'satu_kelas').trim().toLowerCase();
+      let idKelasTarget = [];
+      if (!akses.boleh_semua_laporan) {
+        const waliIds = hasilMesin.daftar_kelas.filter((k) => k.id_wali === sesi.id_pengguna).map((k) => k.id_kelas);
+        if (waliIds.length === 0) return balasanError('AKSES_DITOLAK', 'Anda tidak tercatat sebagai wali kelas pada kegiatan ini.');
+        if (Array.isArray(cakupan.id_kelas_list) && cakupan.id_kelas_list.length > 0) {
+          for (const idM of cakupan.id_kelas_list) {
+            if (!waliIds.includes(idM)) return balasanError('AKSES_DITOLAK', 'Anda hanya berhak mengunduh Lembar Kelas untuk kelas perwalian Anda.');
+            if (!idKelasTarget.includes(idM)) idKelasTarget.push(idM);
+          }
+        } else if (mode_cakupan === 'semua_perwalian') {
+          idKelasTarget = [...waliIds];
+        } else {
+          idKelasTarget = [waliIds[0]];
+        }
+        mode_cakupan = idKelasTarget.length > 1 ? 'beberapa_kelas' : 'satu_kelas';
+      } else {
+        if (mode_cakupan === 'seluruh_sekolah') {
+          idKelasTarget = hasilMesin.daftar_kelas.map((k) => k.id_kelas);
+        } else if (mode_cakupan === 'satu_tingkat') {
+          idKelasTarget = hasilMesin.daftar_kelas.filter((k) => k.tingkat === String(cakupan.tingkat || '')).map((k) => k.id_kelas);
+        } else {
+          const raw = Array.isArray(cakupan.id_kelas_list) ? cakupan.id_kelas_list : (cakupan.id_kelas ? [cakupan.id_kelas] : []);
+          idKelasTarget = [...new Set(raw.filter((idK) => Boolean(hasilMesin.lembar_per_kelas[idK])))];
+        }
+      }
+      if (idKelasTarget.length === 0) return balasanError('KELAS_WAJIB', 'Pilih minimal satu kelas yang valid.');
+      const urutan = Object.fromEntries(hasilMesin.daftar_kelas.map((k, idx) => [k.id_kelas, idx]));
+      idKelasTarget.sort((a, b) => (urutan[a] || 0) - (urutan[b] || 0));
+
+      const daftar_lembar = idKelasTarget.map((idK) => hasilMesin.lembar_per_kelas[idK]).filter(Boolean);
+      let siswa_belum_lengkap_cakupan = 0;
+      let sel_kosong_cakupan = 0;
+      for (const l of daftar_lembar) {
+        const kel = hitungKelengkapanDemo(l.baris_siswa || []);
+        siswa_belum_lengkap_cakupan += kel.siswa_belum_lengkap;
+        sel_kosong_cakupan += kel.sel_kosong;
+      }
+      const belum_final_cakupan = hitungBelumFinalCakupanDemo(hasilMesin, idKelasTarget);
+      const label_cakupan = mode_cakupan === 'seluruh_sekolah'
+        ? 'SELURUH SEKOLAH'
+        : (mode_cakupan === 'satu_tingkat' ? `KELAS ${romawiTingkatDemo(cakupan.tingkat)}` : (daftar_lembar.length === 1 ? `KELAS ${formatKelasRomawiDemo(daftar_lembar[0].kelas)}` : `${daftar_lembar.length} KELAS`));
+
+      return balasanSukses({
+        mode_akses: akses.mode_akses,
+        boleh_matikan_belum_final: akses.boleh_matikan_belum_final,
+        jenis_laporan: 'kelas',
+        mode_cakupan,
+        label_cakupan,
+        tahun_ajaran_nama,
+        kegiatan: hasilMesin.kegiatan,
+        hanya_final: hasilMesin.hanya_final,
+        pengaturan_kop,
+        status_peringatan: {
+          belum_final_kegiatan: hasilMesin.belum_final_count,
+          belum_final_cakupan,
+          siswa_belum_lengkap_cakupan,
+          sel_kosong_cakupan,
+          ada_belum_final: belum_final_cakupan > 0,
+          ada_peringatan: belum_final_cakupan > 0 || siswa_belum_lengkap_cakupan > 0 || sel_kosong_cakupan > 0
+        },
+        daftar_lembar
+      });
+    }
+
+    if (jenisLaporan === 'paralel') {
+      let mode_cakupan = String(cakupan.mode || 'satu_tingkat').trim().toLowerCase();
+      const tgTersedia = hasilMesin.kegiatan.tingkat_peserta || [];
+      let tgTarget = [];
+      if (mode_cakupan === 'semua_tingkat' || mode_cakupan === 'seluruh_sekolah') {
+        tgTarget = [...tgTersedia];
+        mode_cakupan = 'semua_tingkat';
+      } else {
+        const tg = String(cakupan.tingkat || tgTersedia[0] || '');
+        if (!tgTersedia.includes(tg)) return balasanError('TINGKAT_TIDAK_VALID', 'Tingkat tidak termasuk peserta kegiatan.');
+        tgTarget = [tg];
+        mode_cakupan = 'satu_tingkat';
+      }
+      const daftar_paralel = tgTarget.map((tg) => hasilMesin.lembar_paralel_per_tingkat[tg]).filter(Boolean);
+      let siswa_belum_lengkap_cakupan = 0;
+      let sel_kosong_cakupan = 0;
+      for (const p of daftar_paralel) {
+        const kel = hitungKelengkapanDemo(p.baris_siswa || []);
+        siswa_belum_lengkap_cakupan += kel.siswa_belum_lengkap;
+        sel_kosong_cakupan += kel.sel_kosong;
+      }
+      const idKlsTarget = hasilMesin.daftar_kelas.filter((k) => tgTarget.includes(k.tingkat)).map((k) => k.id_kelas);
+      const belum_final_cakupan = hitungBelumFinalCakupanDemo(hasilMesin, idKlsTarget);
+      return balasanSukses({
+        mode_akses: akses.mode_akses,
+        boleh_matikan_belum_final: akses.boleh_matikan_belum_final,
+        jenis_laporan: 'paralel',
+        mode_cakupan,
+        label_cakupan: mode_cakupan === 'semua_tingkat' ? 'SEMUA TINGKAT' : `KELAS ${romawiTingkatDemo(tgTarget[0])}`,
+        tahun_ajaran_nama,
+        kegiatan: hasilMesin.kegiatan,
+        hanya_final: hasilMesin.hanya_final,
+        pengaturan_kop,
+        status_peringatan: {
+          belum_final_kegiatan: hasilMesin.belum_final_count,
+          belum_final_cakupan,
+          siswa_belum_lengkap_cakupan,
+          sel_kosong_cakupan,
+          ada_belum_final: belum_final_cakupan > 0,
+          ada_peringatan: belum_final_cakupan > 0 || siswa_belum_lengkap_cakupan > 0 || sel_kosong_cakupan > 0
+        },
+        daftar_paralel
+      });
+    }
+
+    // Rekap
+    const tgRekap = hasilMesin.kegiatan.tingkat_peserta || [];
+    const daftar_rekap = tgRekap.map((tg) => hasilMesin.rekap_per_tingkat[tg]).filter(Boolean);
+    let siswa_belum_lengkap_cakupan = 0;
+    let sel_kosong_cakupan = 0;
+    for (const tg of tgRekap) {
+      const p = hasilMesin.lembar_paralel_per_tingkat[tg];
+      if (p) {
+        const kel = hitungKelengkapanDemo(p.baris_siswa || []);
+        siswa_belum_lengkap_cakupan += kel.siswa_belum_lengkap;
+        sel_kosong_cakupan += kel.sel_kosong;
+      }
+    }
+    const idKlsAll = hasilMesin.daftar_kelas.map((k) => k.id_kelas);
+    const belum_final_cakupan = hitungBelumFinalCakupanDemo(hasilMesin, idKlsAll);
+    return balasanSukses({
+      mode_akses: akses.mode_akses,
+      boleh_matikan_belum_final: akses.boleh_matikan_belum_final,
+      jenis_laporan: 'rekap',
+      mode_cakupan: 'seluruh_sekolah',
+      label_cakupan: `TINGKAT ${tgRekap.map(romawiTingkatDemo).join(' ')}`,
+      tahun_ajaran_nama,
+      kegiatan: hasilMesin.kegiatan,
+      hanya_final: hasilMesin.hanya_final,
+      pengaturan_kop,
+      status_peringatan: {
+        belum_final_kegiatan: hasilMesin.belum_final_count,
+        belum_final_cakupan,
+        siswa_belum_lengkap_cakupan,
+        sel_kosong_cakupan,
+        ada_belum_final: belum_final_cakupan > 0,
+        ada_peringatan: belum_final_cakupan > 0 || siswa_belum_lengkap_cakupan > 0 || sel_kosong_cakupan > 0
+      },
+      daftar_rekap,
+      ringkasan_sekolah: hasilMesin.ringkasan_sekolah
+    });
+  }
+
+  if (aksi === 'catatUnduhanLaporan') {
+    const akses = evaluasiAksesLaporanDemo();
+    if (akses.error) return akses.error;
+    const jenisLaporan = String(data.jenis_laporan || '').trim().toLowerCase();
+    const formatFile = String(data.format_file || '').trim().toLowerCase();
+    if (!['kelas', 'paralel', 'rekap'].includes(jenisLaporan)) return balasanError('JENIS_LAPORAN_SALAH', 'Jenis laporan tidak valid.');
+    if (!['pdf', 'xlsx'].includes(formatFile)) return balasanError('FORMAT_SALAH', 'Format file harus pdf atau xlsx.');
+    if (!akses.boleh_semua_laporan && jenisLaporan !== 'kelas') return balasanError('AKSES_DITOLAK', 'Wali kelas hanya berhak mengunduh Lembar Kelas.');
+    const keg = (db.kegiatan || []).find((k) => k.id_kegiatan === String(data.id_kegiatan || '').trim());
+    if (!keg) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
+    if (!akses.adalah_pengelola && keg.status === 'draft') return balasanError('AKSES_DITOLAK', 'Kegiatan Draft tidak tersedia.');
+    const waktu = new Date().toISOString().replace('T', ' ').slice(0, 19);
+    db.log.push({
+      waktu,
+      id_pengguna: sesi.id_pengguna,
+      aksi: 'UNDUH_LAPORAN',
+      rincian: `${formatFile.toUpperCase()} | jenis=${jenisLaporan} | kegiatan=${keg.nama} | cakupan=${data.label_cakupan || '-'} | file=${data.nama_file || '-'}`
+    });
+    simpanDbDemo(db);
+    return balasanSukses({ tercatat: true, waktu });
+  }
+
+  /* ========================================================================
+     TAHAP 5B: GRAFIK REKAPITULASI & LAPORAN HASIL PER SISWA
+     ======================================================================== */
+
+  const evaluasiAksesGrafikDemo = () => {
+    if (!punyaAkses(['admin', 'standar_penilaian'])) {
+      return { error: balasanError('AKSES_DITOLAK', 'Fitur unduh grafik rekapitulasi hanya tersedia bagi Admin dan Standar Penilaian.') };
+    }
+    return { ok: true };
+  };
+
+  if (aksi === 'ambilDataGrafikLaporan') {
+    const cek = evaluasiAksesGrafikDemo();
+    if (cek.error) return cek.error;
+    const kegMentah = (db.kegiatan || []).find((k) => k.id_kegiatan === String(data.id_kegiatan || '').trim());
+    if (!kegMentah) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
+    const keg = normalisasiKegDemo(kegMentah);
+    const hasilMesin = hitungMesinNilaiDemo(keg, Boolean(data.hanya_final));
+    const tersedia = keg.tingkat_peserta || [];
+    let tingkatTarget = Array.isArray(data.tingkat_list) && data.tingkat_list.length > 0
+      ? tersedia.filter((t) => data.tingkat_list.map(String).includes(String(t)))
+      : (data.tingkat && String(data.tingkat).toLowerCase() !== 'semua'
+          ? tersedia.filter((t) => String(t) === String(data.tingkat))
+          : [...tersedia]);
+    if (tingkatTarget.length === 0) return balasanError('TINGKAT_TIDAK_VALID', 'Tingkat tidak termasuk peserta kegiatan.');
+
+    const namaKegAtas = String(keg.nama || keg.jenis || 'PENILAIAN').trim().toUpperCase();
+    const grafik_per_tingkat = {};
+    for (const tg of tingkatTarget) {
+      const rekap = hasilMesin.rekap_per_tingkat[tg];
+      if (!rekap) continue;
+      const slotItems = (rekap.slot_mapel || []).map((sl) => {
+        const st = (rekap.statistik_slot && rekap.statistik_slot[sl.id_slot]) || {};
+        return {
+          id_slot: sl.id_slot,
+          kode: sl.kode,
+          nama: sl.nama,
+          singkatan: sl.singkatan || sl.nama,
+          kktp: sl.kktp,
+          total_peserta: Number(st.total_peserta) || 0,
+          terisi: Number(st.terisi) || 0,
+          tertinggi: st.tertinggi !== null && st.tertinggi !== undefined ? Number(st.tertinggi) : null,
+          terendah: st.terendah !== null && st.terendah !== undefined ? Number(st.terendah) : null,
+          rata_rata: st.rata_rata !== null && st.rata_rata !== undefined ? Number(st.rata_rata) : null,
+          tuntas: Number(st.tuntas) || 0,
+          belum_tuntas: Number(st.belum_tuntas) || 0,
+          persen_tuntas: st.persen_tuntas !== null && st.persen_tuntas !== undefined ? Number(st.persen_tuntas) : null
+        };
+      });
+      const rombelItems = (rekap.daftar_kelas || []).map((kl) => {
+        const rk = kl.ringkasan || {};
+        return {
+          id_kelas: kl.id_kelas,
+          nama_kelas: kl.nama_kelas,
+          nama_kelas_romawi: formatKelasRomawiDemo({ tingkat: tg, nama_kelas: kl.nama_kelas }),
+          jumlah_peserta: Number(rk.jumlah_peserta) || 0,
+          peserta_ada_nilai: Number(rk.peserta_ada_nilai) || 0,
+          rata_rata_seluruh_slot: rk.rata_rata_seluruh_slot !== null && rk.rata_rata_seluruh_slot !== undefined ? Number(rk.rata_rata_seluruh_slot) : null,
+          persen_tuntas_keseluruhan: rk.persen_tuntas_keseluruhan !== null && rk.persen_tuntas_keseluruhan !== undefined ? Number(rk.persen_tuntas_keseluruhan) : null
+        };
+      });
+      grafik_per_tingkat[tg] = {
+        tingkat: tg,
+        tingkat_romawi: romawiTingkatDemo(tg),
+        judul_grafik: `GRAFIK NILAI ${namaKegAtas} TINGKAT ${tg}`,
+        judul_ketuntasan: `KETUNTASAN PER MAPEL ${namaKegAtas} TINGKAT ${tg}`,
+        judul_rombel: `PERBANDINGAN RATA-RATA ANTAR ROMBEL TINGKAT ${tg}`,
+        slot_items: slotItems,
+        rombel_items: rombelItems,
+        ringkasan: rekap.ringkasan || {}
+      };
+    }
+
+    const idKlsTarget = hasilMesin.daftar_kelas.filter((k) => tingkatTarget.includes(String(k.tingkat))).map((k) => k.id_kelas);
+    let siswa_belum_lengkap_cakupan = 0;
+    let sel_kosong_cakupan = 0;
+    for (const tg of tingkatTarget) {
+      const p = hasilMesin.lembar_paralel_per_tingkat[tg];
+      if (p) {
+        const kel = hitungKelengkapanDemo(p.baris_siswa || []);
+        siswa_belum_lengkap_cakupan += kel.siswa_belum_lengkap;
+        sel_kosong_cakupan += kel.sel_kosong;
+      }
+    }
+    const belum_final_cakupan = hitungBelumFinalCakupanDemo(hasilMesin, idKlsTarget);
+    const taObj = (db.tahun_ajaran || []).find((t) => t.id_ta === keg.id_ta);
+
+    return balasanSukses({
+      mode_akses: 'penuh',
+      boleh_matikan_belum_final: true,
+      jenis_laporan: 'grafik',
+      tahun_ajaran_nama: taObj ? taObj.nama : '',
+      kegiatan: hasilMesin.kegiatan,
+      hanya_final: hasilMesin.hanya_final,
+      tingkat_tersedia: tersedia,
+      tingkat_terpilih: tingkatTarget,
+      label_cakupan: tingkatTarget.length === tersedia.length
+        ? `TINGKAT ${tingkatTarget.map(romawiTingkatDemo).join(' ')}`
+        : `TINGKAT ${tingkatTarget.map(romawiTingkatDemo).join(', ')}`,
+      pengaturan_kop: susunPengaturanLaporanDemo(),
+      status_peringatan: {
+        belum_final_kegiatan: hasilMesin.belum_final_count,
+        belum_final_cakupan,
+        siswa_belum_lengkap_cakupan,
+        sel_kosong_cakupan,
+        ada_belum_final: belum_final_cakupan > 0,
+        ada_peringatan: belum_final_cakupan > 0 || siswa_belum_lengkap_cakupan > 0 || sel_kosong_cakupan > 0
+      },
+      grafik_per_tingkat
+    });
+  }
+
+  if (aksi === 'eksporGrafikExcelAsli') {
+    const cek = evaluasiAksesGrafikDemo();
+    if (cek.error) return cek.error;
+    return balasanError(
+      'FITUR_BUTUH_APPS_SCRIPT',
+      'Grafik Excel yang dapat diedit (native EmbeddedChart) membutuhkan Google Drive dan Google Sheets melalui backend Google Apps Script. Pada Mode Demo lokal, silakan gunakan opsi Tipe Gambar (Excel dengan sisipan gambar grafik atau PDF).'
+    );
+  }
+
+  if (aksi === 'catatUnduhanGrafik') {
+    const cek = evaluasiAksesGrafikDemo();
+    if (cek.error) return cek.error;
+    const keg = (db.kegiatan || []).find((k) => k.id_kegiatan === String(data.id_kegiatan || '').trim());
+    if (!keg) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
+    const waktu = new Date().toISOString().replace('T', ' ').slice(0, 19);
+    db.log.push({
+      waktu,
+      id_pengguna: sesi.id_pengguna,
+      aksi: 'UNDUH_GRAFIK',
+      rincian: `${String(data.format_file || 'png').toUpperCase()} | kegiatan=${keg.nama} | tingkat=${data.tingkat_info || '-'} | file=${data.nama_file || '-'}`
+    });
+    simpanDbDemo(db);
+    return balasanSukses({ tercatat: true, waktu });
+  }
+
+  const evaluasiAksesLaporanSiswaDemo = () => {
+    const adalah_pengelola = punyaAkses(['standar_penilaian']);
+    const kelasWaliSemua = (db.kelas || []).filter((k) => String(k.id_wali || '').trim() === sesi.id_pengguna);
+    if (!adalah_pengelola && kelasWaliSemua.length === 0) {
+      return { error: balasanError('AKSES_DITOLAK', 'Laporan Hasil per Siswa hanya tersedia bagi Admin, Standar Penilaian, atau Wali Kelas untuk kelas perwaliannya.') };
+    }
+    return {
+      mode_akses: adalah_pengelola ? 'penuh' : 'wali_kelas',
+      adalah_pengelola,
+      boleh_semua_tingkat: adalah_pengelola,
+      boleh_lihat_sebagai_siswa: adalah_pengelola,
+      boleh_matikan_belum_final: adalah_pengelola,
+      kelasWaliSemua
+    };
+  };
+
+  const dataLaporanSiswaDemo = (keg, idSiswa, opsi, hasilMesin) => {
+    let barisSiswa = null;
+    let lembarKelas = null;
+    let kelasObj = null;
+    for (const lk of Object.values(hasilMesin.lembar_per_kelas || {})) {
+      const ketemu = (lk.baris_siswa || []).find((b) => b.id_siswa === idSiswa);
+      if (ketemu) {
+        barisSiswa = ketemu;
+        lembarKelas = lk;
+        kelasObj = lk.kelas;
+        break;
+      }
+    }
+    const pesertaSemua = hitungPesertaEfektifDemo(keg).daftar || [];
+    const infoFallback = !barisSiswa ? pesertaSemua.find((p) => p.id_siswa === idSiswa) : null;
+    const siswaRec = (db.siswa || []).find((s) => s.id_siswa === idSiswa) || null;
+    if (!barisSiswa && !infoFallback && !siswaRec) {
+      throw new Error('Data siswa tidak ditemukan.');
+    }
+    if (!lembarKelas && infoFallback && infoFallback.id_kelas) {
+      lembarKelas = hasilMesin.lembar_per_kelas[infoFallback.id_kelas] || null;
+      kelasObj = lembarKelas ? lembarKelas.kelas : null;
+    }
+
+    const statusPeserta = barisSiswa ? barisSiswa.status_peserta : (infoFallback ? infoFallback.status_efektif : 'tidak_terdaftar');
+    const infoSiswa = barisSiswa || infoFallback || siswaRec;
+    const tingkat = String((kelasObj && kelasObj.tingkat) || infoSiswa.tingkat || '').trim();
+    const slotTingkat = (tingkat && hasilMesin.slot_per_tingkat[tingkat]) || [];
+    const rekapTingkat = (tingkat && hasilMesin.rekap_per_tingkat[tingkat]) || null;
+    const statKelas = (lembarKelas && lembarKelas.statistik_slot) || {};
+    const statTingkat = (rekapTingkat && rekapTingkat.statistik_slot) || {};
+
+    const tampilkanPeringkat = opsi.tampilkan_peringkat !== undefined ? Boolean(opsi.tampilkan_peringkat) : Boolean(keg.tampil_peringkat_siswa);
+    const tampilkanPembanding = opsi.tampilkan_pembanding !== undefined ? Boolean(opsi.tampilkan_pembanding) : Boolean(keg.tampil_pembanding_siswa);
+    const modeLihatSiswa = Boolean(opsi.mode_lihat_siswa);
+    const isTidakTerdaftar = statusPeserta === 'tidak_terdaftar';
+
+    let jumlahDiBawahKktp = 0;
+    const daftar_mapel = slotTingkat.map((sl, idx) => {
+      const sel = (!isTidakTerdaftar && barisSiswa && barisSiswa.nilai_per_slot) ? (barisSiswa.nilai_per_slot[sl.id_slot] || null) : null;
+      let varianSiswa = (sel && sel.nama_varian) ? String(sel.nama_varian) : '';
+      if (!varianSiswa && sl.multi_varian) {
+        const pil = String((infoSiswa && infoSiswa.id_varian_pilihan) || (siswaRec && siswaRec.id_varian_pilihan) || '').trim().toLowerCase();
+        const vrCocok = (sl.varian || []).find((v) => v.id_varian.toLowerCase() === pil || v.nama.toLowerCase() === pil || (v.singkatan || '').toLowerCase() === pil);
+        if (vrCocok) varianSiswa = vrCocok.nama;
+      }
+      const nama_tampil = sl.multi_varian ? (varianSiswa || `${sl.nama} (Varian belum dipilih)`) : sl.nama;
+      const nilai = (!isTidakTerdaftar && sel && !sel.kosong && sel.nilai !== null) ? Number(sel.nilai) : null;
+      const kosong = nilai === null;
+      const di_bawah_kktp = Boolean(!kosong && keg.tampil_kktp && nilai < sl.kktp);
+      if (di_bawah_kktp) jumlahDiBawahKktp += 1;
+      const keterangan_ketuntasan = isTidakTerdaftar
+        ? 'Tidak terdaftar pada kegiatan ini'
+        : (kosong ? 'Belum ada nilai' : (!keg.tampil_kktp ? 'Tercatat' : (di_bawah_kktp ? 'Perlu Pembinaan (< KKTP)' : 'Tuntas (>= KKTP)')));
+      const stK = statKelas[sl.id_slot];
+      const stT = statTingkat[sl.id_slot];
+
+      return {
+        no: idx + 1,
+        id_slot: sl.id_slot,
+        kode: sl.kode,
+        nama_mapel: sl.nama,
+        nama_tampil,
+        singkatan: sl.multi_varian && varianSiswa ? varianSiswa : (sl.singkatan || sl.nama),
+        multi_varian: Boolean(sl.multi_varian),
+        varian_siswa: varianSiswa,
+        nilai,
+        kosong,
+        kktp: keg.tampil_kktp ? sl.kktp : null,
+        di_bawah_kktp,
+        keterangan_ketuntasan,
+        rata_rata_kelas: (tampilkanPembanding && stK && stK.rata_rata !== null) ? Number(stK.rata_rata) : null,
+        rata_rata_tingkat: (tampilkanPembanding && stT && stT.rata_rata !== null) ? Number(stT.rata_rata) : null
+      };
+    });
+
+    const adaNilaiSiswa = Boolean(!isTidakTerdaftar && barisSiswa && barisSiswa.ada_nilai);
+    let status_kelengkapan = 'tidak ada data';
+    if (!isTidakTerdaftar && barisSiswa) {
+      if (!barisSiswa.ada_nilai) status_kelengkapan = 'belum ada nilai';
+      else if (barisSiswa.status_kelengkapan === 'belum_lengkap') status_kelengkapan = 'belum lengkap';
+      else status_kelengkapan = 'lengkap';
+    }
+    const pengaturan_kop = susunPengaturanLaporanDemo();
+    const taObj = (db.tahun_ajaran || []).find((t) => t.id_ta === keg.id_ta);
+    const namaKegAtas = String(keg.nama || keg.jenis || 'PENILAIAN').trim().toUpperCase();
+    const namaKelasAsli = String((kelasObj && kelasObj.nama_kelas) || infoSiswa.nama_kelas || '-');
+    const namaKelasRomawi = kelasObj ? formatKelasRomawiDemo(kelasObj) : (namaKelasAsli !== '-' ? formatKelasRomawiDemo({ tingkat, nama_kelas: namaKelasAsli }) : '-');
+
+    return {
+      identitas_siswa: {
+        id_siswa: infoSiswa.id_siswa,
+        nisn: String(infoSiswa.nisn || (siswaRec && siswaRec.nisn) || ''),
+        nis: String(infoSiswa.nis || (siswaRec && siswaRec.nis) || ''),
+        nama: String(infoSiswa.nama || (siswaRec && siswaRec.nama) || ''),
+        jenis_kelamin: String(infoSiswa.jenis_kelamin || (siswaRec && siswaRec.jenis_kelamin) || ''),
+        id_kelas: String((kelasObj && kelasObj.id_kelas) || infoSiswa.id_kelas || ''),
+        nama_kelas: namaKelasAsli,
+        nama_kelas_romawi: namaKelasRomawi,
+        tingkat,
+        status_peserta: statusPeserta || 'tidak_terdaftar'
+      },
+      konteks_kegiatan: {
+        id_kegiatan: keg.id_kegiatan,
+        jenis: keg.jenis,
+        nama: keg.nama,
+        judul_laporan: namaKegAtas.startsWith('LAPORAN HASIL') ? namaKegAtas : `LAPORAN HASIL ${namaKegAtas}`,
+        semester: keg.semester,
+        tahun_ajaran: taObj ? taObj.nama : '',
+        tanggal_dokumen: keg.tanggal_dokumen || keg.tanggal_tutup || '',
+        tampil_kktp: Boolean(keg.tampil_kktp),
+        hanya_final: Boolean(opsi.hanya_final)
+      },
+      opsi_tampil: {
+        tampilkan_peringkat: tampilkanPeringkat,
+        tampilkan_pembanding: tampilkanPembanding,
+        mode_lihat_siswa: modeLihatSiswa
+      },
+      daftar_mapel,
+      ringkasan: {
+        jumlah_nilai: adaNilaiSiswa ? Number(barisSiswa.jumlah) : null,
+        rata_rata: adaNilaiSiswa ? Number(barisSiswa.rata_rata) : null,
+        jumlah_terisi: (!isTidakTerdaftar && barisSiswa) ? Number(barisSiswa.terisi_count) : 0,
+        total_slot: slotTingkat.length,
+        status_kelengkapan,
+        jumlah_di_bawah_kktp: (!isTidakTerdaftar && keg.tampil_kktp) ? jumlahDiBawahKktp : null,
+        peringkat_kelas: (tampilkanPeringkat && adaNilaiSiswa) ? barisSiswa.peringkat_kelas : null,
+        jumlah_peserta_kelas: (tampilkanPeringkat && adaNilaiSiswa && lembarKelas && lembarKelas.ringkasan) ? Number(lembarKelas.ringkasan.peserta_ada_nilai) : null,
+        peringkat_paralel: (tampilkanPeringkat && adaNilaiSiswa) ? barisSiswa.peringkat_paralel : null,
+        jumlah_peserta_paralel: (tampilkanPeringkat && adaNilaiSiswa && rekapTingkat && rekapTingkat.ringkasan) ? Number(rekapTingkat.ringkasan.peserta_ada_nilai) : null
+      },
+      penandatangan: {
+        tempat: pengaturan_kop.tempat_ttd,
+        tanggal_dokumen: keg.tanggal_dokumen || keg.tanggal_tutup || '',
+        nama_kepsek: pengaturan_kop.nama_kepsek,
+        nip_kepsek: pengaturan_kop.nip_kepsek,
+        nama_wali: kelasObj ? String(kelasObj.nama_wali || '') : '',
+        nip_wali: kelasObj ? String(kelasObj.nip_wali || '') : '',
+        kelas_wali_label: namaKelasRomawi !== '-' ? `Wali Kelas ${namaKelasRomawi}` : 'Wali Kelas'
+      },
+      pengaturan_kop
+    };
+  };
+
+  if (aksi === 'ambilKonteksLaporanSiswa') {
+    const akses = evaluasiAksesLaporanSiswaDemo();
+    if (akses.error) return akses.error;
+    const idTaDiminta = String(data.id_ta || '').trim();
+    const kegList = (db.kegiatan || []).map(normalisasiKegDemo).filter((k) => (!idTaDiminta || k.id_ta === idTaDiminta) && (akses.adalah_pengelola || k.status !== 'draft')).reverse();
+    let kegTerpilih = kegList.find((k) => k.id_kegiatan === String(data.id_kegiatan || '').trim()) || null;
+    if (!kegTerpilih && kegList.length > 0) {
+      const taAktif = (db.tahun_ajaran || []).find((t) => t.aktif) || (db.tahun_ajaran || [])[0];
+      const kandidat = taAktif ? kegList.filter((k) => k.id_ta === taAktif.id_ta) : kegList;
+      const sumber = kandidat.length > 0 ? kandidat : kegList;
+      kegTerpilih = sumber.find((k) => k.status === 'dibuka' || k.status === 'dikunci') || sumber[0];
+    }
+    const petaPengguna = Object.fromEntries((db.pengguna || []).map((u) => [u.id_pengguna, { nama: u.nama_lengkap, nip: u.nip || '' }]));
+    const kelas = [];
+    const siswa_per_kelas = {};
+    if (kegTerpilih) {
+      for (const kl of (db.kelas || [])) {
+        if (kl.id_ta !== kegTerpilih.id_ta) continue;
+        if (!kegTerpilih.tingkat_peserta.includes(String(kl.tingkat))) continue;
+        if (!akses.adalah_pengelola && String(kl.id_wali || '').trim() !== sesi.id_pengguna) continue;
+        const infoW = kl.id_wali ? petaPengguna[kl.id_wali] : null;
+        kelas.push({
+          ...kl,
+          id_wali: String(kl.id_wali || '').trim(),
+          nama_wali: infoW ? infoW.nama : '',
+          nip_wali: infoW ? infoW.nip : ''
+        });
+        siswa_per_kelas[kl.id_kelas] = [];
+      }
+      kelas.sort((a, b) => Number(a.tingkat) - Number(b.tingkat) || a.nama_kelas.localeCompare(b.nama_kelas));
+      const peserta = hitungPesertaEfektifDemo(kegTerpilih).daftar || [];
+      for (const sw of peserta) {
+        if (siswa_per_kelas[sw.id_kelas]) {
+          siswa_per_kelas[sw.id_kelas].push({
+            id_siswa: sw.id_siswa,
+            nisn: sw.nisn,
+            nis: sw.nis,
+            nama: sw.nama,
+            id_kelas: sw.id_kelas,
+            nama_kelas: sw.nama_kelas,
+            tingkat: sw.tingkat,
+            status_efektif: sw.status_efektif
+          });
+        }
+      }
+      Object.values(siswa_per_kelas).forEach((arr) => arr.sort((a, b) => a.nama.localeCompare(b.nama)));
+    }
+    const taObj = kegTerpilih ? (db.tahun_ajaran || []).find((t) => t.id_ta === kegTerpilih.id_ta) : null;
+    return balasanSukses({
+      mode_akses: akses.mode_akses,
+      boleh_semua_tingkat: akses.boleh_semua_tingkat,
+      boleh_lihat_sebagai_siswa: akses.boleh_lihat_sebagai_siswa,
+      boleh_matikan_belum_final: akses.boleh_matikan_belum_final,
+      tahun_ajaran_nama: taObj ? taObj.nama : '',
+      kegiatan: kegList,
+      kegiatan_terpilih: kegTerpilih,
+      kelas,
+      siswa_per_kelas,
+      tingkat_tersedia: kegTerpilih ? kegTerpilih.tingkat_peserta : [],
+      pengaturan_laporan: susunPengaturanLaporanDemo()
+    });
+  }
+
+  if (aksi === 'ambilDataLaporanSiswaBatch') {
+    const akses = evaluasiAksesLaporanSiswaDemo();
+    if (akses.error) return akses.error;
+    const kegMentah = (db.kegiatan || []).find((k) => k.id_kegiatan === String(data.id_kegiatan || '').trim());
+    if (!kegMentah) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
+    const keg = normalisasiKegDemo(kegMentah);
+    if (!akses.adalah_pengelola && keg.status === 'draft') return balasanError('AKSES_DITOLAK', 'Kegiatan Draft tidak tersedia untuk diunduh.');
+
+    const cakupan = data.cakupan && typeof data.cakupan === 'object' ? data.cakupan : {};
+    const mode_cakupan = String(cakupan.mode || 'satu_siswa').trim().toLowerCase();
+    const modeLihatSiswa = Boolean(data.mode_lihat_siswa);
+    if (!['satu_siswa', 'beberapa_siswa', 'satu_kelas', 'satu_tingkat'].includes(mode_cakupan)) {
+      return balasanError('CAKUPAN_TIDAK_VALID', 'Cakupan tidak valid.');
+    }
+    if (!akses.boleh_semua_tingkat && mode_cakupan === 'satu_tingkat') {
+      return balasanError('AKSES_DITOLAK', 'Wali kelas hanya berhak mengunduh laporan siswa untuk kelas perwaliannya.');
+    }
+    if (!akses.boleh_lihat_sebagai_siswa && modeLihatSiswa) {
+      return balasanError('AKSES_DITOLAK', 'Mode "Lihat sebagai siswa" hanya tersedia bagi Admin dan Standar Penilaian.');
+    }
+
+    const hanyaFinal = Boolean(data.hanya_final);
+    const hasilMesin = hitungMesinNilaiDemo(keg, hanyaFinal);
+    const waliIds = !akses.adalah_pengelola
+      ? hasilMesin.daftar_kelas.filter((k) => k.id_wali === sesi.id_pengguna).map((k) => k.id_kelas)
+      : [];
+    if (!akses.adalah_pengelola && waliIds.length === 0) {
+      return balasanError('AKSES_DITOLAK', 'Anda tidak tercatat sebagai wali kelas pada kegiatan ini.');
+    }
+
+    const pesertaSemua = hitungPesertaEfektifDemo(keg).daftar || [];
+    const petaSiswa = Object.fromEntries(pesertaSemua.map((p) => [p.id_siswa, p]));
+
+    let idSiswaTarget = [];
+    const idKelasTerdampak = new Set();
+    let label_cakupan = '';
+
+    if (mode_cakupan === 'satu_tingkat') {
+      const tg = String(cakupan.tingkat || '');
+      if (!keg.tingkat_peserta.includes(tg)) return balasanError('TINGKAT_TIDAK_VALID', 'Tingkat tidak valid.');
+      const par = hasilMesin.lembar_paralel_per_tingkat[tg];
+      const rows = par ? [...(par.baris_siswa || [])] : [];
+      rows.sort((a, b) => a.nama_kelas.localeCompare(b.nama_kelas) || a.nama.localeCompare(b.nama));
+      for (const r of rows) {
+        idSiswaTarget.push(r.id_siswa);
+        idKelasTerdampak.add(r.id_kelas);
+      }
+      label_cakupan = `KELAS ${romawiTingkatDemo(tg)}`;
+    } else if (mode_cakupan === 'satu_kelas') {
+      const idK = String(cakupan.id_kelas || (!akses.adalah_pengelola ? waliIds[0] : ''));
+      const lk = hasilMesin.lembar_per_kelas[idK];
+      if (!lk) return balasanError('KELAS_WAJIB', 'Pilih kelas yang valid.');
+      if (!akses.adalah_pengelola && !waliIds.includes(idK)) return balasanError('AKSES_DITOLAK', 'Anda hanya berhak mengakses siswa di kelas perwalian Anda.');
+      idSiswaTarget = (lk.baris_siswa || []).map((b) => b.id_siswa);
+      idKelasTerdampak.add(idK);
+      label_cakupan = `KELAS ${formatKelasRomawiDemo(lk.kelas)}`;
+    } else {
+      const rawIds = mode_cakupan === 'satu_siswa'
+        ? (cakupan.id_siswa ? [String(cakupan.id_siswa)] : [])
+        : (Array.isArray(cakupan.id_siswa_list) ? cakupan.id_siswa_list.map(String) : []);
+      const seen = new Set();
+      for (const idSw of rawIds) {
+        if (!idSw || seen.has(idSw)) continue;
+        const info = petaSiswa[idSw];
+        if (!info) return balasanError('SISWA_TIDAK_DITEMUKAN', 'Salah satu siswa tidak termasuk peserta kegiatan.');
+        if (!akses.adalah_pengelola && !waliIds.includes(info.id_kelas)) {
+          return balasanError('AKSES_DITOLAK', 'Anda hanya berhak mengakses siswa di kelas perwalian Anda.');
+        }
+        seen.add(idSw);
+        idSiswaTarget.push(idSw);
+        idKelasTerdampak.add(info.id_kelas);
+      }
+      if (idSiswaTarget.length === 0) return balasanError('SISWA_WAJIB', 'Pilih minimal satu siswa.');
+      label_cakupan = idSiswaTarget.length === 1 ? (petaSiswa[idSiswaTarget[0]]?.nama || '1 SISWA') : `${idSiswaTarget.length} SISWA`;
+    }
+
+    const tampilkan_peringkat = data.tampilkan_peringkat !== undefined ? Boolean(data.tampilkan_peringkat) : Boolean(keg.tampil_peringkat_siswa);
+    const tampilkan_pembanding = data.tampilkan_pembanding !== undefined ? Boolean(data.tampilkan_pembanding) : Boolean(keg.tampil_pembanding_siswa);
+    const daftar_laporan_siswa = idSiswaTarget.map((idSw) =>
+      dataLaporanSiswaDemo(keg, idSw, {
+        hanya_final: hanyaFinal,
+        tampilkan_peringkat,
+        tampilkan_pembanding,
+        mode_lihat_siswa: modeLihatSiswa
+      }, hasilMesin)
+    );
+
+    let siswa_belum_lengkap_cakupan = 0;
+    let sel_kosong_cakupan = 0;
+    for (const lap of daftar_laporan_siswa) {
+      if (lap.ringkasan.status_kelengkapan !== 'lengkap') siswa_belum_lengkap_cakupan += 1;
+      sel_kosong_cakupan += Math.max(0, lap.ringkasan.total_slot - lap.ringkasan.jumlah_terisi);
+    }
+    const belum_final_cakupan = hitungBelumFinalCakupanDemo(hasilMesin, [...idKelasTerdampak]);
+    const taObj = (db.tahun_ajaran || []).find((t) => t.id_ta === keg.id_ta);
+
+    return balasanSukses({
+      mode_akses: akses.mode_akses,
+      boleh_matikan_belum_final: akses.boleh_matikan_belum_final,
+      boleh_lihat_sebagai_siswa: akses.boleh_lihat_sebagai_siswa,
+      jenis_laporan: 'siswa',
+      mode_cakupan,
+      label_cakupan,
+      tahun_ajaran_nama: taObj ? taObj.nama : '',
+      kegiatan: hasilMesin.kegiatan,
+      hanya_final: hasilMesin.hanya_final,
+      opsi_tampil: { tampilkan_peringkat, tampilkan_pembanding, mode_lihat_siswa: modeLihatSiswa },
+      pengaturan_kop: susunPengaturanLaporanDemo(),
+      status_peringatan: {
+        belum_final_kegiatan: hasilMesin.belum_final_count,
+        belum_final_cakupan,
+        siswa_belum_lengkap_cakupan,
+        sel_kosong_cakupan,
+        ada_belum_final: belum_final_cakupan > 0,
+        ada_peringatan: belum_final_cakupan > 0 || siswa_belum_lengkap_cakupan > 0 || sel_kosong_cakupan > 0
+      },
+      daftar_laporan_siswa
+    });
+  }
+
+  if (aksi === 'catatUnduhanLaporanSiswa') {
+    const akses = evaluasiAksesLaporanSiswaDemo();
+    if (akses.error) return akses.error;
+    const keg = (db.kegiatan || []).find((k) => k.id_kegiatan === String(data.id_kegiatan || '').trim());
+    if (!keg) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
+    if (!akses.adalah_pengelola && keg.status === 'draft') return balasanError('AKSES_DITOLAK', 'Kegiatan Draft tidak tersedia.');
+    const waktu = new Date().toISOString().replace('T', ' ').slice(0, 19);
+    db.log.push({
+      waktu,
+      id_pengguna: sesi.id_pengguna,
+      aksi: 'UNDUH_LAPORAN_SISWA',
+      rincian: `${String(data.format_file || 'pdf').toUpperCase()} | kegiatan=${keg.nama} | cakupan=${data.label_cakupan || '-'} | jumlah=${data.jumlah_siswa || 0} | file=${data.nama_file || '-'}`
+    });
+    simpanDbDemo(db);
+    return balasanSukses({ tercatat: true, waktu });
   }
 
   return balasanError('AKSI_TIDAK_DIKENAL', `Aksi "${aksi}" tidak dikenali.`);

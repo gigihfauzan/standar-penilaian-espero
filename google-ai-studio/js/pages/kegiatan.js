@@ -625,13 +625,15 @@ function bukaModalFormKegiatan({ dataKonteks, kegiatan = null, onSelesai }) {
     className: 'kontrol-input',
     value: kegiatan ? (kegiatan.publikasi_tutup || '') : ''
   });
+  const defaultTampilPeringkat = peng.tampil_peringkat_siswa_default !== false;
+  const defaultTampilPembanding = peng.tampil_pembanding_siswa_default !== false;
   const cbTampilPeringkat = buatElemen('input', {
     type: 'checkbox',
-    checked: kegiatan ? Boolean(kegiatan.tampil_peringkat_siswa) : true
+    checked: kegiatan ? Boolean(kegiatan.tampil_peringkat_siswa) : defaultTampilPeringkat
   });
   const cbTampilPembanding = buatElemen('input', {
     type: 'checkbox',
-    checked: kegiatan ? Boolean(kegiatan.tampil_pembanding_siswa) : true
+    checked: kegiatan ? Boolean(kegiatan.tampil_pembanding_siswa) : defaultTampilPembanding
   });
 
   const form = buatElemen('form', {

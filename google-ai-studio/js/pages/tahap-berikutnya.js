@@ -93,6 +93,14 @@ export function renderHalamanTahapBerikutnya(wadah, kodeModul) {
     navigasiKe('#pemantauan/grafik');
     return;
   }
+  if (kodeModul === 'laporan') {
+    navigasiKe('#laporan');
+    return;
+  }
+  if (kodeModul === 'laporan-perwalian') {
+    navigasiKe('#laporan/kelas');
+    return;
+  }
   bersihkan(wadah);
   const info = INFO_MODUL[kodeModul] || {
     judul: 'Modul Lanjutan',

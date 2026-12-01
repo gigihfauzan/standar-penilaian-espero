@@ -39,6 +39,7 @@ import { renderHalamanGantiPassword } from './pages/ganti-password.js';
 import { renderHalamanImporNilai } from './pages/impor-nilai.js';
 import { renderHalamanInputNilai } from './pages/input-nilai.js';
 import { renderHalamanKegiatan } from './pages/kegiatan.js';
+import { renderHalamanLaporan } from './pages/laporan.js';
 import { renderHalamanLogin } from './pages/login.js';
 import { renderHalamanMaster } from './pages/master.js';
 import { renderHalamanPemantauan } from './pages/pemantauan.js';
@@ -59,7 +60,8 @@ const JUDUL_HALAMAN = {
   nilai: 'Input Nilai Penilaian',
   progres: 'Pemantauan Progres Input',
   'impor-nilai': 'Impor Excel Guru',
-  pemantauan: 'Pemantauan Nilai'
+  pemantauan: 'Pemantauan Nilai',
+  laporan: 'Unduh Laporan Resmi'
 };
 
 const JUDUL_SUB_PEMANTAUAN = {
@@ -68,6 +70,11 @@ const JUDUL_SUB_PEMANTAUAN = {
   rekap: 'Rekapitulasi & Heatmap',
   grafik: 'Grafik Pemantauan Nilai',
   remedial: 'Remedial & Belum Lengkap'
+};
+
+const JUDUL_SUB_LAPORAN = {
+  grafik: 'Grafik Rekapitulasi',
+  siswa: 'Laporan Hasil per Siswa'
 };
 
 const JUDUL_SUB_MASTER = {
@@ -118,6 +125,9 @@ function susunGrupMenu() {
     if (kelasWaliUser.length > 0 && !punyaPeran('standar_penilaian') && !punyaPeran('kepsek')) {
       itemGuru.push({ label: 'Kelas Perwalian', hash: '#pemantauan/kelas', ikon: 'users', aktif: true });
     }
+    if (kelasWaliUser.length > 0 && !punyaPeran('standar_penilaian')) {
+      itemGuru.push({ label: 'Unduh Laporan Kelas', hash: '#laporan/kelas', ikon: 'printer', aktif: true });
+    }
     grup.push({
       judul: 'Mengajar & Perwalian',
       item: itemGuru
@@ -131,7 +141,7 @@ function susunGrupMenu() {
       { label: 'Peserta Kegiatan', hash: '#kegiatan/peserta', ikon: 'users', aktif: true },
       { label: 'Pantau Progres', hash: '#progres', ikon: 'bar-chart-2', aktif: true },
       { label: 'Impor Excel Guru', hash: '#impor-nilai', ikon: 'file-spreadsheet', aktif: true },
-      { label: 'Rekap & Laporan', hash: '#tahap/laporan', ikon: 'file-text', tahap: '5A' }
+      { label: 'Unduh Laporan Resmi', hash: '#laporan', ikon: 'printer', aktif: true }
     ];
     if (!punyaPeran('admin')) {
       itemStandar.push(
@@ -264,6 +274,8 @@ function renderKerangkaDanHalaman(rute, parameter) {
         (item.hash === '#kegiatan/peserta' && hashSekarang.startsWith('#kegiatan/peserta/')) ||
         (item.hash === '#nilai/input' && hashSekarang.startsWith('#nilai/')) ||
         (item.hash === '#progres' && hashSekarang.startsWith('#progres/')) ||
+        (item.hash === '#laporan' && hashSekarang.startsWith('#laporan')) ||
+        (item.hash === '#laporan/kelas' && hashSekarang.startsWith('#laporan')) ||
         (item.hash === '#pemantauan/kelas' && (hashSekarang === '#pemantauan' || hashSekarang.startsWith('#pemantauan/kelas')));
       const btnMenu = buatElemen('button', {
         type: 'button',
@@ -380,6 +392,7 @@ function renderKerangkaDanHalaman(rute, parameter) {
 
   const subKeyKegiatan = String(parameter || '').split('/')[0].toLowerCase();
   const subKeyPemantauan = String(parameter || '').split('/')[0].toLowerCase();
+  const subKeyLaporan = String(parameter || '').split('/')[0].toLowerCase();
   const judulHalaman = rute === 'master'
     ? (JUDUL_SUB_MASTER[String(parameter || '').toLowerCase()] || 'Data Master Dasar')
     : rute === 'siswa'
@@ -388,7 +401,9 @@ function renderKerangkaDanHalaman(rute, parameter) {
         ? (JUDUL_SUB_KEGIATAN[subKeyKegiatan] || 'Kegiatan Penilaian')
         : rute === 'pemantauan'
           ? (JUDUL_SUB_PEMANTAUAN[subKeyPemantauan] || 'Pemantauan Nilai')
-          : (JUDUL_HALAMAN[rute] || (rute === 'tahap' ? 'Tahap Berikutnya' : 'Beranda'));
+          : rute === 'laporan'
+            ? (JUDUL_SUB_LAPORAN[subKeyLaporan] || 'Unduh Laporan Resmi')
+            : (JUDUL_HALAMAN[rute] || (rute === 'tahap' ? 'Tahap Berikutnya' : 'Beranda'));
 
   const topbar = buatElemen('header', { className: 'topbar' }, [
     buatElemen('div', { className: 'topbar-kiri' }, [
@@ -448,6 +463,8 @@ function renderKerangkaDanHalaman(rute, parameter) {
     renderHalamanImporNilai(kontenUtama, parameter);
   } else if (rute === 'pemantauan') {
     renderHalamanPemantauan(kontenUtama, parameter);
+  } else if (rute === 'laporan') {
+    renderHalamanLaporan(kontenUtama, parameter);
   } else if (rute === 'tahap') {
     renderHalamanTahapBerikutnya(kontenUtama, parameter);
   } else {

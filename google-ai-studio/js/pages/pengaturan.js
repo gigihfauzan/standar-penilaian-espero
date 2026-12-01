@@ -367,6 +367,45 @@ export async function renderHalamanPengaturan(wadah) {
       ])
     ]),
 
+    // Bagian 3B: Pengaturan Bawaan Laporan Cetak
+    buatElemen('div', { className: 'bagian-formulir' }, [
+      buatElemen('h2', { className: 'judul-bagian-formulir', textContent: 'Bawaan Laporan Cetak (PDF & Excel)' }),
+      buatElemen('div', { className: 'grid-dua-kolom' }, [
+        buatSelect('set-lap-kertas', 'Ukuran Kertas Bawaan', 'laporan_kertas_default', [
+          { value: 'F4', label: 'F4 / Folio (215 × 330 mm)' },
+          { value: 'A4', label: 'A4 (210 × 297 mm)' }
+        ], 'Pengguna tetap dapat mengganti ukuran kertas saat mengunduh.'),
+        buatSelect('set-lap-varian', 'Tanda Varian Seni / Prakarya', 'laporan_tanda_varian_default', [
+          { value: 'ya', label: 'Tampilkan tanda varian (sb / pk)' },
+          { value: 'tidak', label: 'Sembunyikan tanda varian' }
+        ], 'Menampilkan kode kecil varian pada kolom gabungan di lembar kelas & paralel.')
+      ]),
+      buatElemen('div', { className: 'grid-dua-kolom' }, [
+        buatSelect('set-lap-logo', 'Logo Sekolah di Kop Laporan', 'laporan_tampil_logo_default', [
+          { value: 'tidak', label: 'Mati (mengikuti format Excel lama)' },
+          { value: 'ya', label: 'Tampilkan logo pada kop laporan' }
+        ]),
+        buatSelect('set-lap-alamat', 'Alamat Sekolah di Kop Laporan', 'laporan_tampil_alamat_default', [
+          { value: 'tidak', label: 'Mati (3 baris tengah standar)' },
+          { value: 'ya', label: 'Tampilkan alamat sekolah di kop' }
+        ])
+      ]),
+      buatSelect('set-lap-halaman', 'Nomor Halaman pada PDF', 'laporan_nomor_halaman_default', [
+        { value: 'ya', label: 'Tampilkan nomor halaman (Halaman X dari Y)' },
+        { value: 'tidak', label: 'Tanpa nomor halaman' }
+      ]),
+      buatElemen('div', { className: 'grid-dua-kolom' }, [
+        buatSelect('set-lap-peringkat-siswa', 'Bawaan Peringkat di Laporan Siswa', 'laporan_tampil_peringkat_siswa_default', [
+          { value: 'ya', label: 'Tampilkan peringkat kelas & paralel' },
+          { value: 'tidak', label: 'Sembunyikan peringkat' }
+        ], 'Menjadi setelan awal saat membuat kegiatan penilaian baru.'),
+        buatSelect('set-lap-pembanding-siswa', 'Bawaan Pembanding Rata-Rata di Laporan Siswa', 'laporan_tampil_pembanding_siswa_default', [
+          { value: 'ya', label: 'Tampilkan rata-rata kelas & tingkat' },
+          { value: 'tidak', label: 'Sembunyikan pembanding rata-rata' }
+        ], 'Menjadi setelan awal saat membuat kegiatan penilaian baru.')
+      ])
+    ]),
+
     // Bagian 4: Logo Sekolah
     buatElemen('div', { className: 'bagian-formulir' }, [
       buatElemen('h2', { className: 'judul-bagian-formulir', textContent: 'Logo Sekolah' }),

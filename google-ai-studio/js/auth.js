@@ -47,7 +47,14 @@ const statusAuth = {
     tema_bawaan: 'light-blue',
     mode_gelap_bawaan: 'tidak',
     logo_data_uri: '',
-    jenis_kegiatan: 'ASLM,ASAS,ASAT,Lainnya'
+    jenis_kegiatan: 'ASLM,ASAS,ASAT,Lainnya',
+    laporan_kertas_default: 'F4',
+    laporan_tampil_logo_default: 'tidak',
+    laporan_tampil_alamat_default: 'tidak',
+    laporan_nomor_halaman_default: 'ya',
+    laporan_tanda_varian_default: 'ya',
+    laporan_tampil_peringkat_siswa_default: 'ya',
+    laporan_tampil_pembanding_siswa_default: 'ya'
   }
 };
 

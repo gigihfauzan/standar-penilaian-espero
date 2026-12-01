@@ -103,10 +103,10 @@ export function renderHalamanBeranda(wadah) {
     const tautanWali = daftarPerwalian.length > 0
       ? [
           { label: 'Lihat Nilai Kelas', hash: '#pemantauan/kelas', ikon: 'users', utama: true },
-          { label: 'Unduh Laporan Kelas', hash: '#tahap/laporan-perwalian', ikon: 'printer' }
+          { label: 'Unduh Laporan Kelas', hash: '#laporan/kelas', ikon: 'printer' }
         ]
       : [
-          { label: 'Unduh Laporan Kelas', hash: '#tahap/laporan-perwalian', ikon: 'printer' }
+          { label: 'Lihat Kelas & Wali', hash: '#pemantauan/kelas', ikon: 'users' }
         ];
 
     grid.appendChild(
@@ -130,7 +130,7 @@ export function renderHalamanBeranda(wadah) {
       { label: 'Input Nilai Atas Nama', hash: '#nilai/input', ikon: 'edit-3' },
       { label: 'Kelola Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check' },
       { label: 'Peserta Kegiatan', hash: '#kegiatan/peserta', ikon: 'users' },
-      { label: 'Unduh Laporan Resmi', hash: '#tahap/laporan', ikon: 'file-text' }
+      { label: 'Unduh Laporan Resmi', hash: '#laporan', ikon: 'printer' }
     ];
     if (!punyaPeran('admin')) {
       tautanStandar.push(
