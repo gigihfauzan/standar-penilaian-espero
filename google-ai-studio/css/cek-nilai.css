@@ -151,6 +151,48 @@ body {
   margin: 12px auto 0;
 }
 
+.kartu-pemeliharaan-publik {
+  max-width: 540px;
+  width: 100%;
+  margin: 20px auto 0;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 28px 24px;
+}
+
+.ikon-pemeliharaan-publik {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background-color: var(--peringatan-lembut);
+  border: 1px solid var(--peringatan-batas);
+  color: var(--peringatan-teks);
+}
+
+.ikon-pemeliharaan-publik svg {
+  width: 24px;
+  height: 24px;
+}
+
+.judul-pemeliharaan-publik {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--teks-utama);
+}
+
+.teks-pemeliharaan-publik {
+  margin: 0;
+  font-size: 14px;
+  color: var(--teks-sekunder);
+  line-height: 1.55;
+}
+
 .judul-kartu-publik {
   margin: 0 0 6px;
   font-size: 18px;

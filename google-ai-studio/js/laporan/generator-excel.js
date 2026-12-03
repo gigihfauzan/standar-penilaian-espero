@@ -726,6 +726,135 @@ export async function hasilkanExcelLaporan(dataLaporan, opsi, onProgress) {
 }
 
 /**
+ * Menulis satu worksheet Grafik Rekapitulasi untuk satu tingkat ke workbook yang sudah ada.
+ */
+function tulisWorksheetGrafikTingkat(workbook, ws, tg, blok, dataGrafik, paketGambar, kop, spec, opsi) {
+  const tampilKktp = Boolean(dataGrafik.kegiatan && dataGrafik.kegiatan.tampil_kktp);
+  const gambarTingkat = (paketGambar || []).filter((g) => String(g.tingkat) === String(tg));
+  const totalKolom = 7;
+
+  ws.getColumn(1).width = 5;
+  ws.getColumn(2).width = 24;
+  ws.getColumn(3).width = 11;
+  ws.getColumn(4).width = 12;
+  ws.getColumn(5).width = 12;
+  ws.getColumn(6).width = 13;
+  ws.getColumn(7).width = 14;
+
+  let curRow = tulisKopWorksheet(workbook, ws, kop, totalKolom);
+
+  ws.mergeCells(curRow, 1, curRow, totalKolom);
+  const cSub = ws.getCell(curRow, 1);
+  cSub.value = blok.judul_grafik;
+  cSub.font = { name: 'Times New Roman', size: 11, bold: true, color: { argb: 'FF0F172A' } };
+  ws.getRow(curRow).height = 20;
+  curRow += 1;
+
+  // Sisipkan gambar grafik untuk tingkat ini
+  for (const imgItem of gambarTingkat) {
+    try {
+      const imgId = workbook.addImage({
+        base64: imgItem.base64,
+        extension: 'png'
+      });
+      const targetWidthPx = 680;
+      const targetHeightPx = Math.round((targetWidthPx * imgItem.height) / Math.max(1, imgItem.width));
+      ws.addImage(imgId, {
+        tl: { col: 0.1, row: curRow - 1 },
+        ext: { width: targetWidthPx, height: targetHeightPx }
+      });
+      const barisTerpakai = Math.ceil(targetHeightPx / 20) + 2;
+      curRow += barisTerpakai;
+    } catch {
+      // Abaikan jika gagal menyisipkan gambar tertentu
+    }
+  }
+
+  // Tabel data pendukung (angka murni) di bawah gambar grafik
+  const headerTabel = tampilKktp
+    ? ['No', 'Mata Pelajaran', 'Singkatan', 'KKTP', 'Tertinggi', 'Terendah', 'Rata-Rata', 'Tuntas (%)']
+    : ['No', 'Mata Pelajaran', 'Singkatan', 'Tertinggi', 'Terendah', 'Rata-Rata'];
+  if (tampilKktp) {
+    ws.getColumn(8).width = 13;
+  }
+
+  const headerRowIdx = curRow;
+  for (let h = 0; h < headerTabel.length; h++) {
+    const ch = ws.getCell(curRow, h + 1);
+    ch.value = headerTabel[h];
+    ch.font = { name: 'Times New Roman', size: 10.5, bold: true, color: { argb: 'FF0F172A' } };
+    ch.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+    ch.alignment = { horizontal: 'center', vertical: 'middle' };
+    ch.border = BORDER_HEADER;
+  }
+  ws.getRow(curRow).height = 20;
+  curRow += 1;
+
+  const slotItems = blok.slot_items || [];
+  for (let s = 0; s < slotItems.length; s++) {
+    const sl = slotItems[s];
+    const nilaiBaris = tampilKktp
+      ? [s + 1, sl.nama, sl.singkatan, sl.kktp, sl.tertinggi, sl.terendah, sl.rata_rata, sl.persen_tuntas]
+      : [s + 1, sl.nama, sl.singkatan, sl.tertinggi, sl.terendah, sl.rata_rata];
+
+    for (let k = 0; k < nilaiBaris.length; k++) {
+      const cell = ws.getCell(curRow, k + 1);
+      const v = nilaiBaris[k];
+      if ((k === 0 || k >= 3) && v !== null && v !== undefined) {
+        cell.value = Number(v);
+        const idxRata = tampilKktp ? 6 : 5;
+        const idxPersen = tampilKktp ? 7 : -1;
+        cell.numFmt = k === idxPersen ? '0.0"%"' : (k === idxRata ? '0.00' : '0');
+      } else {
+        cell.value = v !== null && v !== undefined ? String(v) : '-';
+      }
+      cell.font = { name: 'Times New Roman', size: 10.5, color: { argb: 'FF0F172A' } };
+      cell.alignment = { horizontal: k === 1 ? 'left' : 'center', vertical: 'middle' };
+      cell.border = BORDER_TIPIS;
+    }
+    ws.getRow(curRow).height = 18;
+    curRow += 1;
+  }
+
+  if (opsi.sertakanRombel && (blok.rombel_items || []).length > 0) {
+    curRow += 1;
+    const hdrRombel = ['No', 'Kelas', 'Peserta', 'Rata-Rata Nilai'];
+    for (let hr = 0; hr < hdrRombel.length; hr++) {
+      const chr = ws.getCell(curRow, hr + 1);
+      chr.value = hdrRombel[hr];
+      chr.font = { name: 'Times New Roman', size: 10.5, bold: true, color: { argb: 'FF0F172A' } };
+      chr.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+      chr.alignment = { horizontal: 'center', vertical: 'middle' };
+      chr.border = BORDER_HEADER;
+    }
+    ws.getRow(curRow).height = 19;
+    curRow += 1;
+
+    for (let rIdx = 0; rIdx < blok.rombel_items.length; rIdx++) {
+      const rm = blok.rombel_items[rIdx];
+      const rowR = [rIdx + 1, rm.nama_kelas, rm.jumlah_peserta, rm.rata_rata_seluruh_slot];
+      for (let k = 0; k < rowR.length; k++) {
+        const cell = ws.getCell(curRow, k + 1);
+        const v = rowR[k];
+        if (k !== 1 && v !== null && v !== undefined) {
+          cell.value = Number(v);
+          cell.numFmt = k === 3 ? '0.00' : '0';
+        } else {
+          cell.value = String(v || '-');
+        }
+        cell.font = { name: 'Times New Roman', size: 10.5, color: { argb: 'FF0F172A' } };
+        cell.alignment = { horizontal: k === 1 ? 'left' : 'center', vertical: 'middle' };
+        cell.border = BORDER_TIPIS;
+      }
+      ws.getRow(curRow).height = 18;
+      curRow += 1;
+    }
+  }
+
+  aturHalamanCetakWorksheet(ws, spec, headerRowIdx, headerRowIdx, headerTabel.length, curRow, kop, opsi);
+}
+
+/**
  * Menghasilkan berkas Excel (.xlsx) Grafik Rekapitulasi Tipe Gambar:
  * menyisipkan gambar PNG grafik resolusi tinggi beserta tabel data pendukungnya per tingkat.
  * @param {Object} dataGrafik
@@ -761,7 +890,6 @@ export async function hasilkanExcelGrafikGambar(dataGrafik, paketGambar, opsi, o
   );
   const namaSheetTerpakai = new Set();
   const tingkatTerpilih = dataGrafik.tingkat_terpilih || [];
-  const tampilKktp = Boolean(dataGrafik.kegiatan && dataGrafik.kegiatan.tampil_kktp);
 
   for (let i = 0; i < tingkatTerpilih.length; i++) {
     const tg = tingkatTerpilih[i];
@@ -770,128 +898,7 @@ export async function hasilkanExcelGrafikGambar(dataGrafik, paketGambar, opsi, o
 
     const namaSheet = buatNamaSheetUnik(`Grafik Tingkat ${tg}`, namaSheetTerpakai);
     const ws = workbook.addWorksheet(namaSheet);
-    const gambarTingkat = paketGambar.filter((g) => String(g.tingkat) === String(tg));
-    const totalKolom = 7;
-
-    ws.getColumn(1).width = 5;
-    ws.getColumn(2).width = 24;
-    ws.getColumn(3).width = 11;
-    ws.getColumn(4).width = 12;
-    ws.getColumn(5).width = 12;
-    ws.getColumn(6).width = 13;
-    ws.getColumn(7).width = 14;
-
-    let curRow = tulisKopWorksheet(workbook, ws, kop, totalKolom);
-
-    ws.mergeCells(curRow, 1, curRow, totalKolom);
-    const cSub = ws.getCell(curRow, 1);
-    cSub.value = blok.judul_grafik;
-    cSub.font = { name: 'Times New Roman', size: 11, bold: true, color: { argb: 'FF0F172A' } };
-    ws.getRow(curRow).height = 20;
-    curRow += 1;
-
-    // Sisipkan gambar grafik untuk tingkat ini
-    for (const imgItem of gambarTingkat) {
-      try {
-        const imgId = workbook.addImage({
-          base64: imgItem.base64,
-          extension: 'png'
-        });
-        const targetWidthPx = 680;
-        const targetHeightPx = Math.round((targetWidthPx * imgItem.height) / Math.max(1, imgItem.width));
-        ws.addImage(imgId, {
-          tl: { col: 0.1, row: curRow - 1 },
-          ext: { width: targetWidthPx, height: targetHeightPx }
-        });
-        const barisTerpakai = Math.ceil(targetHeightPx / 20) + 2;
-        curRow += barisTerpakai;
-      } catch {
-        // Abaikan jika gagal menyisipkan gambar tertentu
-      }
-    }
-
-    // Tabel data pendukung (angka murni) di bawah gambar grafik
-    const headerTabel = tampilKktp
-      ? ['No', 'Mata Pelajaran', 'Singkatan', 'KKTP', 'Tertinggi', 'Terendah', 'Rata-Rata', 'Tuntas (%)']
-      : ['No', 'Mata Pelajaran', 'Singkatan', 'Tertinggi', 'Terendah', 'Rata-Rata'];
-    if (tampilKktp) {
-      ws.getColumn(8).width = 13;
-    }
-
-    const headerRowIdx = curRow;
-    for (let h = 0; h < headerTabel.length; h++) {
-      const ch = ws.getCell(curRow, h + 1);
-      ch.value = headerTabel[h];
-      ch.font = { name: 'Times New Roman', size: 10.5, bold: true, color: { argb: 'FF0F172A' } };
-      ch.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
-      ch.alignment = { horizontal: 'center', vertical: 'middle' };
-      ch.border = BORDER_HEADER;
-    }
-    ws.getRow(curRow).height = 20;
-    curRow += 1;
-
-    const slotItems = blok.slot_items || [];
-    for (let s = 0; s < slotItems.length; s++) {
-      const sl = slotItems[s];
-      const nilaiBaris = tampilKktp
-        ? [s + 1, sl.nama, sl.singkatan, sl.kktp, sl.tertinggi, sl.terendah, sl.rata_rata, sl.persen_tuntas]
-        : [s + 1, sl.nama, sl.singkatan, sl.tertinggi, sl.terendah, sl.rata_rata];
-
-      for (let k = 0; k < nilaiBaris.length; k++) {
-        const cell = ws.getCell(curRow, k + 1);
-        const v = nilaiBaris[k];
-        if ((k === 0 || k >= 3) && v !== null && v !== undefined) {
-          cell.value = Number(v);
-          const idxRata = tampilKktp ? 6 : 5;
-          const idxPersen = tampilKktp ? 7 : -1;
-          cell.numFmt = k === idxPersen ? '0.0"%"' : (k === idxRata ? '0.00' : '0');
-        } else {
-          cell.value = v !== null && v !== undefined ? String(v) : '-';
-        }
-        cell.font = { name: 'Times New Roman', size: 10.5, color: { argb: 'FF0F172A' } };
-        cell.alignment = { horizontal: k === 1 ? 'left' : 'center', vertical: 'middle' };
-        cell.border = BORDER_TIPIS;
-      }
-      ws.getRow(curRow).height = 18;
-      curRow += 1;
-    }
-
-    if (opsi.sertakanRombel && (blok.rombel_items || []).length > 0) {
-      curRow += 1;
-      const hdrRombel = ['No', 'Kelas', 'Peserta', 'Rata-Rata Nilai'];
-      for (let hr = 0; hr < hdrRombel.length; hr++) {
-        const chr = ws.getCell(curRow, hr + 1);
-        chr.value = hdrRombel[hr];
-        chr.font = { name: 'Times New Roman', size: 10.5, bold: true, color: { argb: 'FF0F172A' } };
-        chr.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
-        chr.alignment = { horizontal: 'center', vertical: 'middle' };
-        chr.border = BORDER_HEADER;
-      }
-      ws.getRow(curRow).height = 19;
-      curRow += 1;
-
-      for (let rIdx = 0; rIdx < blok.rombel_items.length; rIdx++) {
-        const rm = blok.rombel_items[rIdx];
-        const rowR = [rIdx + 1, rm.nama_kelas, rm.jumlah_peserta, rm.rata_rata_seluruh_slot];
-        for (let k = 0; k < rowR.length; k++) {
-          const cell = ws.getCell(curRow, k + 1);
-          const v = rowR[k];
-          if (k !== 1 && v !== null && v !== undefined) {
-            cell.value = Number(v);
-            cell.numFmt = k === 3 ? '0.00' : '0';
-          } else {
-            cell.value = String(v || '-');
-          }
-          cell.font = { name: 'Times New Roman', size: 10.5, color: { argb: 'FF0F172A' } };
-          cell.alignment = { horizontal: k === 1 ? 'left' : 'center', vertical: 'middle' };
-          cell.border = BORDER_TIPIS;
-        }
-        ws.getRow(curRow).height = 18;
-        curRow += 1;
-      }
-    }
-
-    aturHalamanCetakWorksheet(ws, spec, headerRowIdx, headerRowIdx, headerTabel.length, curRow, kop, opsi);
+    tulisWorksheetGrafikTingkat(workbook, ws, tg, blok, dataGrafik, paketGambar, kop, spec, opsi);
 
     if (typeof onProgress === 'function') {
       const persen = 25 + Math.round(((i + 1) / Math.max(1, tingkatTerpilih.length)) * 65);
@@ -1219,3 +1226,217 @@ export async function hasilkanExcelLaporanSiswa(paketSiswa, opsi, onProgress) {
     jumlahSheet: workbook.worksheets.length
   };
 }
+
+/**
+ * Menghasilkan satu berkas Excel arsip terpadu (.xlsx) untuk satu kegiatan:
+ * Lembar Kelas seluruh kelas + Lembar Paralel semua tingkat + Rekapitulasi + Grafik Gambar per tingkat.
+ * @param {Object} dataArsipExcel
+ * @param {Array<Object>} paketGambar
+ * @param {Object=} opsiArg
+ * @param {Function=} onProgress
+ */
+export async function hasilkanExcelArsipTerpadu(dataArsipExcel, paketGambar = [], opsiArg = {}, onProgress) {
+  if (!window.ExcelJS || !window.ExcelJS.Workbook) {
+    throw new Error('Pustaka ExcelJS belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
+  }
+
+  const keg = (dataArsipExcel && dataArsipExcel.kegiatan) || {};
+  const kopRaw = (dataArsipExcel && dataArsipExcel.pengaturan_kop) || {};
+  const opsi = {
+    kertas: opsiArg.kertas || kopRaw.laporan_kertas_default || 'F4',
+    tampilLogo: opsiArg.tampilLogo !== undefined ? Boolean(opsiArg.tampilLogo) : Boolean(kopRaw.laporan_tampil_logo_default),
+    tampilAlamat: opsiArg.tampilAlamat !== undefined ? Boolean(opsiArg.tampilAlamat) : Boolean(kopRaw.laporan_tampil_alamat_default),
+    nomorHalaman: opsiArg.nomorHalaman !== undefined ? Boolean(opsiArg.nomorHalaman) : kopRaw.laporan_nomor_halaman_default !== false,
+    tandaVarian: opsiArg.tandaVarian !== undefined ? Boolean(opsiArg.tandaVarian) : kopRaw.laporan_tanda_varian_default !== false,
+    tandaBelumFinal: false,
+    sertakanRombel: opsiArg.sertakanRombel !== undefined ? Boolean(opsiArg.sertakanRombel) : true
+  };
+
+  const workbook = new window.ExcelJS.Workbook();
+  workbook.creator = 'E-Nilai (Arsip Kegiatan)';
+  workbook.created = new Date();
+
+  const namaSheetTerpakai = new Set();
+  const specPortrait = ambilSpesifikasiKertas(opsi.kertas, 'portrait');
+  const specLandscape = ambilSpesifikasiKertas(opsi.kertas, 'landscape');
+
+  const daftarLembar = Array.isArray(dataArsipExcel.daftar_lembar) ? dataArsipExcel.daftar_lembar : [];
+  const daftarParalel = Array.isArray(dataArsipExcel.daftar_paralel) ? dataArsipExcel.daftar_paralel : [];
+  const grafikPerTingkat = (dataArsipExcel && dataArsipExcel.grafik_per_tingkat) || {};
+  const tingkatGrafik = Object.keys(grafikPerTingkat);
+
+  const totalLangkah = Math.max(1, daftarLembar.length + daftarParalel.length + 1 + tingkatGrafik.length);
+  let selesaiLangkah = 0;
+
+  const laporProgres = (label) => {
+    if (typeof onProgress === 'function') {
+      const p = 10 + Math.round((selesaiLangkah / totalLangkah) * 80);
+      onProgress(p, label);
+    }
+  };
+
+  // 1. Lembar Nilai per Kelas
+  const kopKelas = bangunKopLaporan({ ...dataArsipExcel, jenis_laporan: 'kelas' }, opsi);
+  for (const lembar of daftarLembar) {
+    const model = susunModelLembarNilai('kelas', lembar, { ...dataArsipExcel, jenis_laporan: 'kelas' }, opsi);
+    const namaSheet = buatNamaSheetUnik(model.namaSheetExcel || `Kelas ${lembar.kelas?.nama_kelas || ''}`, namaSheetTerpakai);
+    tulisWorksheetLembarNilai(workbook, namaSheet, model, kopKelas, specPortrait, { ...opsi, orientasi: 'portrait' });
+    selesaiLangkah += 1;
+    laporProgres(`Menyusun lembar ${namaSheet}...`);
+    await jedaFrame();
+  }
+
+  // 2. Lembar Paralel per Tingkat
+  const kopParalel = bangunKopLaporan({ ...dataArsipExcel, jenis_laporan: 'paralel' }, opsi);
+  for (const paralel of daftarParalel) {
+    const model = susunModelLembarNilai('paralel', paralel, { ...dataArsipExcel, jenis_laporan: 'paralel' }, opsi);
+    const namaSheet = buatNamaSheetUnik(model.namaSheetExcel || `Paralel ${paralel.tingkat || ''}`, namaSheetTerpakai);
+    tulisWorksheetLembarNilai(workbook, namaSheet, model, kopParalel, specPortrait, { ...opsi, orientasi: 'portrait' });
+    selesaiLangkah += 1;
+    laporProgres(`Menyusun lembar ${namaSheet}...`);
+    await jedaFrame();
+  }
+
+  // 3. Rekapitulasi Sekolah
+  if (Array.isArray(dataArsipExcel.daftar_rekap) && dataArsipExcel.daftar_rekap.length > 0) {
+    const kopRekap = bangunKopLaporan({ ...dataArsipExcel, jenis_laporan: 'rekap' }, opsi);
+    namaSheetTerpakai.add('Rekapitulasi');
+    await tulisWorksheetRekap(
+      workbook,
+      { ...dataArsipExcel, jenis_laporan: 'rekap' },
+      kopRekap,
+      specLandscape,
+      { ...opsi, orientasi: 'landscape' }
+    );
+    selesaiLangkah += 1;
+    laporProgres('Menyusun lembar Rekapitulasi...');
+    await jedaFrame();
+  }
+
+  // 4. Grafik Gambar per Tingkat
+  if (tingkatGrafik.length > 0) {
+    const kopGrafik = bangunKopLaporan({ ...dataArsipExcel, jenis_laporan: 'grafik' }, opsi);
+    const dataGrafik = {
+      kegiatan: keg,
+      tahun_ajaran_nama: dataArsipExcel.tahun_ajaran_nama || '',
+      pengaturan_kop: kopRaw,
+      grafik_per_tingkat: grafikPerTingkat
+    };
+    for (const tg of tingkatGrafik) {
+      const blok = grafikPerTingkat[tg];
+      if (!blok) continue;
+      const namaSheet = buatNamaSheetUnik(`Grafik Tingkat ${tg}`, namaSheetTerpakai);
+      const ws = workbook.addWorksheet(namaSheet);
+      tulisWorksheetGrafikTingkat(
+        workbook,
+        ws,
+        tg,
+        blok,
+        dataGrafik,
+        paketGambar,
+        kopGrafik,
+        specLandscape,
+        { ...opsi, orientasi: 'landscape' }
+      );
+      selesaiLangkah += 1;
+      laporProgres(`Menyusun lembar ${namaSheet}...`);
+      await jedaFrame();
+    }
+  }
+
+  if (typeof onProgress === 'function') {
+    onProgress(95, 'Menyimpan berkas Excel arsip...');
+  }
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+
+  const taKode = String(dataArsipExcel.tahun_ajaran_nama || '').trim().replace(/\//g, '-');
+  const jenisKode = String(keg.jenis || keg.nama || 'ARSIP').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+  const semKode = String(keg.semester || '1').trim();
+  const namaFile = `${jenisKode}_SEMESTER ${semKode}_TAHUN AJARAN ${taKode || 'ARSIP'}.xlsx`;
+
+  return {
+    blob,
+    namaFile,
+    jumlahSheet: workbook.worksheets.length
+  };
+}
+
+/**
+ * Menghasilkan berkas Excel cadangan database mentah (1 sheet per tab Spreadsheet).
+ * @param {Object} eksporData Payload dari aksi eksporDatabaseMentah
+ * @param {Function=} onProgress
+ */
+export async function hasilkanExcelDatabaseMentah(eksporData, onProgress) {
+  if (!window.ExcelJS || !window.ExcelJS.Workbook) {
+    throw new Error('Pustaka ExcelJS belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
+  }
+
+  const tabs = (eksporData && eksporData.tabs) || {};
+  const daftarNamaTab = Object.keys(tabs);
+  if (daftarNamaTab.length === 0) {
+    throw new Error('Tidak ada tab database untuk diekspor.');
+  }
+
+  const workbook = new window.ExcelJS.Workbook();
+  workbook.creator = 'E-Nilai (Ekspor Database)';
+  workbook.created = new Date();
+  const namaSheetTerpakai = new Set();
+
+  for (let i = 0; i < daftarNamaTab.length; i++) {
+    const namaTab = daftarNamaTab[i];
+    const isiTab = tabs[namaTab] || {};
+    const kolom = Array.isArray(isiTab.kolom) ? isiTab.kolom : [];
+    const baris = Array.isArray(isiTab.baris) ? isiTab.baris : [];
+
+    const namaSheet = buatNamaSheetUnik(namaTab, namaSheetTerpakai);
+    const ws = workbook.addWorksheet(namaSheet);
+
+    if (kolom.length > 0) {
+      for (let c = 0; c < kolom.length; c++) {
+        const ch = ws.getCell(1, c + 1);
+        ch.value = kolom[c];
+        ch.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF0F172A' } };
+        ch.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8F1FA' } };
+        ch.border = BORDER_TIPIS;
+        ws.getColumn(c + 1).width = Math.max(14, Math.min(34, kolom[c].length + 6));
+      }
+      ws.views = [{ state: 'frozen', ySplit: 1 }];
+    }
+
+    for (let r = 0; r < baris.length; r++) {
+      const rowObj = baris[r] || {};
+      for (let c = 0; c < kolom.length; c++) {
+        const val = rowObj[kolom[c]];
+        const cell = ws.getCell(r + 2, c + 1);
+        cell.value = val !== undefined && val !== null ? val : '';
+        cell.font = { name: 'Calibri', size: 10.5, color: { argb: 'FF0F172A' } };
+      }
+    }
+
+    if (typeof onProgress === 'function') {
+      const persen = Math.round(((i + 1) / daftarNamaTab.length) * 90);
+      onProgress(persen, `Menyusun tab ${namaTab} (${i + 1}/${daftarNamaTab.length})...`);
+    }
+    if (i % 4 === 0) await jedaFrame();
+  }
+
+  if (typeof onProgress === 'function') {
+    onProgress(95, 'Menyimpan berkas Excel database...');
+  }
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+
+  return {
+    blob,
+    namaFile: eksporData.nama_file || 'CADANGAN_DATABASE_ENILAI.xlsx',
+    jumlahSheet: workbook.worksheets.length
+  };
+}
+

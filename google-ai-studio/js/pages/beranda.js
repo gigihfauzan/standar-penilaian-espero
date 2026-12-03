@@ -130,7 +130,8 @@ export function renderHalamanBeranda(wadah) {
       { label: 'Input Nilai Atas Nama', hash: '#nilai/input', ikon: 'edit-3' },
       { label: 'Kelola Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check' },
       { label: 'Peserta Kegiatan', hash: '#kegiatan/peserta', ikon: 'users' },
-      { label: 'Unduh Laporan Resmi', hash: '#laporan', ikon: 'printer' }
+      { label: 'Unduh Laporan Resmi', hash: '#laporan', ikon: 'printer' },
+      { label: 'Arsip Kegiatan', hash: '#arsip', ikon: 'archive' }
     ];
     if (!punyaPeran('admin')) {
       tautanStandar.push(
@@ -166,7 +167,10 @@ export function renderHalamanBeranda(wadah) {
         { label: 'Akun Guru', hash: '#master/pengguna', ikon: 'users' },
         { label: 'Kelas & Wali', hash: '#master/kelas', ikon: 'school' },
         { label: 'Slot Mapel', hash: '#master/mapel', ikon: 'book-open' },
-        { label: 'Penugasan Guru', hash: '#master/penugasan', ikon: 'clipboard-list' }
+        { label: 'Penugasan Guru', hash: '#master/penugasan', ikon: 'clipboard-list' },
+        { label: 'Backup & Restore', hash: '#backup', ikon: 'hard-drive' },
+        { label: 'Tutup Tahun Ajaran', hash: '#tutup-tahun', ikon: 'folder-lock' },
+        { label: 'Kepemilikan & Akses', hash: '#kepemilikan', ikon: 'shield-check' }
       ]
     });
     paragrafRingkasanAdmin = hasilKartuAdmin.paragrafDeskripsi;
@@ -183,7 +187,10 @@ export function renderHalamanBeranda(wadah) {
       { label: 'Pantau Progres Input', hash: '#progres', ikon: 'bar-chart-2' }
     ];
     if (!punyaPeran('standar_penilaian')) {
-      tautanKepsek.push({ label: 'Jadwal Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check' });
+      tautanKepsek.push(
+        { label: 'Jadwal Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check' },
+        { label: 'Arsip Kegiatan (Lihat)', hash: '#arsip', ikon: 'archive' }
+      );
     }
     grid.appendChild(
       buatKartuPeran({

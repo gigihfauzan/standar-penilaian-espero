@@ -150,6 +150,13 @@ export function renderHalamanLogin(wadah) {
     tombolMasuk
   ]);
 
+  const infoPemeliharaan = pengaturan && (pengaturan.mode_pemeliharaan === true || pengaturan.mode_pemeliharaan === 'ya')
+    ? buatKotakPesan(
+        'peringatan',
+        `${pengaturan.pesan_pemeliharaan || 'Sistem sedang dalam pemeliharaan oleh Admin.'} Hanya akun Admin yang dapat masuk sementara waktu.`
+      )
+    : null;
+
   const kartuAuth = buatElemen('section', { className: 'kartu-auth' }, [
     buatElemen('div', { className: 'kepala-auth' }, [
       kotakLogo,
@@ -164,6 +171,7 @@ export function renderHalamanLogin(wadah) {
         })
       ])
     ]),
+    infoPemeliharaan ? buatElemen('div', { style: 'margin-bottom:14px;' }, [infoPemeliharaan]) : null,
     form,
     buatElemen('div', {
       style: 'margin-top:16px; padding-top:14px; border-top:1px solid var(--batas-halus); text-align:center; font-size:13px; color:var(--teks-sekunder);'

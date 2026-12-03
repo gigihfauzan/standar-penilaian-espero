@@ -1282,7 +1282,12 @@ function renderTabDaftarKegiatan({ wadah, state, pindahKeTab }) {
                     renderTabDaftarKegiatan({ wadah, state, pindahKeTab });
                   }
                 })
-            }, [ikonLucide('unlock'), buatElemen('span', { textContent: 'Buka Kunci' })])
+            }, [ikonLucide('unlock'), buatElemen('span', { textContent: 'Buka Kunci' })]),
+            buatElemen('button', {
+              type: 'button',
+              className: 'tombol tombol-sekunder tombol-kecil',
+              onClick: () => navigasiKe('#arsip')
+            }, [ikonLucide('archive'), buatElemen('span', { textContent: 'Arsipkan' })])
           );
         }
       }

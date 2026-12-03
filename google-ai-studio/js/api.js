@@ -82,7 +82,7 @@ export async function panggilApi(aksi, data = {}, token = '') {
   if (!hasil || hasil.ok !== true) {
     const kode = (hasil && hasil.error && hasil.error.kode) || 'GALAT_SERVER';
     const pesan = (hasil && hasil.error && hasil.error.pesan) || 'Terjadi kesalahan pada server.';
-    if (kode === 'SESI_TIDAK_VALID' && typeof handlerSesiHabis === 'function') {
+    if ((kode === 'SESI_TIDAK_VALID' || (kode === 'MODE_PEMELIHARAAN' && token)) && typeof handlerSesiHabis === 'function') {
       handlerSesiHabis(pesan);
     }
     throw buatErrorApi(kode, pesan);

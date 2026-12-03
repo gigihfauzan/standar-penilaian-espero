@@ -3014,6 +3014,219 @@ textarea.kontrol-input {
   }
 }
 
+/* ==========================================================================
+   TAHAP 6A: ARSIP, BACKUP, RESTORE, TUTUP TAHUN & MODE PEMELIHARAAN
+   ========================================================================== */
+
+.spanduk-pemeliharaan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 24px;
+  background-color: var(--peringatan-lembut);
+  border-bottom: 1px solid var(--peringatan);
+  color: var(--teks-utama);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.spanduk-pemeliharaan-kiri {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spanduk-arsip-hanya-baca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  background-color: var(--aksen-lembut);
+  border: 1px solid var(--aksen);
+  border-radius: var(--radius-sedang);
+  color: var(--teks-utama);
+}
+
+.spanduk-arsip-kiri {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tab-arsip-lihat {
+  margin-bottom: 16px;
+}
+
+.baris-arsip-usang {
+  opacity: 0.78;
+}
+
+.kotak-progres-6a {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-halus);
+  border-radius: var(--radius-sedang);
+  background-color: var(--bg-permukaan-halus);
+}
+
+.jalur-bar-progres {
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  background-color: var(--border-halus);
+  overflow: hidden;
+}
+
+.isi-bar-progres {
+  height: 100%;
+  background-color: var(--aksen);
+  transition: width 0.2s ease;
+}
+
+.progres-bertahap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.item-langkah-progres {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--teks-sekunder);
+}
+
+.item-langkah-progres.status-selesai {
+  color: var(--sukses);
+  font-weight: 600;
+}
+
+.item-langkah-progres.status-berjalan {
+  color: var(--aksen);
+  font-weight: 600;
+}
+
+.item-langkah-progres.status-gagal {
+  color: var(--bahaya);
+  font-weight: 600;
+}
+
+@keyframes putar-ikon-6a {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.ikon-berputar {
+  animation: putar-ikon-6a 1.1s linear infinite;
+}
+
+.grid-kartu-backup-6a {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.grid-tiga-kolom-6a {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.badge-jenis-backup {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: var(--radius-kecil);
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border-halus);
+  background-color: var(--bg-permukaan-halus);
+}
+
+.badge-jenis-backup.jenis-sebelum_operasi {
+  background-color: var(--peringatan-lembut);
+  border-color: var(--peringatan);
+  color: var(--teks-utama);
+}
+
+.badge-jenis-backup.jenis-terjadwal {
+  background-color: var(--aksen-lembut);
+  border-color: var(--aksen);
+  color: var(--teks-utama);
+}
+
+.langkah-wizard-6a {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.butir-wizard-6a {
+  padding: 10px 14px;
+  border: 1px solid var(--border-halus);
+  border-radius: var(--radius-sedang);
+  background-color: var(--bg-permukaan);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--teks-sekunder);
+}
+
+.butir-wizard-6a.aktif {
+  border-color: var(--aksen);
+  background-color: var(--aksen-lembut);
+  color: var(--teks-utama);
+}
+
+.butir-wizard-6a.selesai {
+  border-color: var(--sukses);
+  color: var(--sukses);
+}
+
+.daftar-kolaborator-drive {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item-kolaborator-drive {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-halus);
+  border-radius: var(--radius-kecil);
+  background-color: var(--bg-permukaan-halus);
+  font-size: 13px;
+}
+
+@media (max-width: 1120px) {
+  .grid-kartu-backup-6a,
+  .grid-tiga-kolom-6a {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .langkah-wizard-6a {
+    grid-template-columns: 1fr;
+  }
+
+  .spanduk-pemeliharaan {
+    padding: 10px 16px;
+  }
+}
+
+
 
 
 

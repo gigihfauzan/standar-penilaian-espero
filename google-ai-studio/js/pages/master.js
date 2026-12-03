@@ -437,13 +437,29 @@ async function renderTabTahunAjaran(wadah) {
           );
         }
 
+        if (ta.status_tutup !== 'ditutup') {
+          aksi.appendChild(
+            buatElemen('button', {
+              type: 'button',
+              className: 'tombol tombol-sekunder tombol-kecil',
+              onClick: () => navigasiKe('#tutup-tahun')
+            }, [ikonLucide('folder-lock'), buatElemen('span', { textContent: 'Tutup TA' })])
+          );
+        }
+
+        const statusTeks = ta.status_tutup === 'ditutup'
+          ? `Ditutup (${ta.ditutup_pada || '-'})`
+          : (ta.aktif ? 'Aktif' : 'Tidak Aktif');
+
         tbody.appendChild(
           buatElemen('tr', {}, [
             buatSel(ta.nama),
             buatElemen('td', {}, [
               buatElemen('span', {
-                className: ta.aktif ? 'teks-status-sukses' : 'keterangan-input',
-                textContent: ta.aktif ? 'Aktif' : 'Tidak Aktif'
+                className: ta.status_tutup === 'ditutup'
+                  ? 'teks-status-peringatan'
+                  : (ta.aktif ? 'teks-status-sukses' : 'keterangan-input'),
+                textContent: statusTeks
               })
             ]),
             buatElemen('td', {}, [aksi])

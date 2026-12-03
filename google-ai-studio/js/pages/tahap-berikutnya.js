@@ -101,6 +101,10 @@ export function renderHalamanTahapBerikutnya(wadah, kodeModul) {
     navigasiKe('#laporan/kelas');
     return;
   }
+  if (kodeModul === 'arsip-backup') {
+    navigasiKe('#arsip');
+    return;
+  }
   bersihkan(wadah);
   const info = INFO_MODUL[kodeModul] || {
     judul: 'Modul Lanjutan',

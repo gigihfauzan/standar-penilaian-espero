@@ -36,7 +36,9 @@ const statusPublik = {
     tema_bawaan: 'light-blue',
     mode_gelap_bawaan: 'tidak',
     logo_data_uri: '',
-    wajib_pin_siswa: false
+    wajib_pin_siswa: false,
+    mode_pemeliharaan: false,
+    pesan_pemeliharaan: ''
   },
   tokenSiswa: '',
   siswaRingkas: null,
@@ -154,6 +156,13 @@ async function muatLaporanKegiatanPublik(idKegiatan) {
   if (!res.ok) {
     const kode = res.error && res.error.kode;
     const pesan = (res.error && res.error.pesan) || 'Gagal memuat laporan nilai.';
+    if (kode === 'MODE_PEMELIHARAAN') {
+      statusPublik.pengaturan.mode_pemeliharaan = true;
+      statusPublik.pengaturan.pesan_pemeliharaan = pesan;
+      bersihkanSesiMemori('');
+      renderHalaman();
+      return;
+    }
     if (kode === 'SESI_SISWA_TIDAK_VALID') {
       bersihkanSesiMemori('');
       statusPublik.pesanGalat = pesan;
@@ -278,7 +287,12 @@ function buatElemenFormVerifikasi() {
 
         statusPublik.memuatVerifikasi = false;
         if (!res.ok) {
-          statusPublik.pesanGalat = (res.error && res.error.pesan) || 'Data tidak cocok.';
+          if (res.error && res.error.kode === 'MODE_PEMELIHARAAN') {
+            statusPublik.pengaturan.mode_pemeliharaan = true;
+            statusPublik.pengaturan.pesan_pemeliharaan = res.error.pesan || 'Sistem sedang dalam pemeliharaan.';
+          } else {
+            statusPublik.pesanGalat = (res.error && res.error.pesan) || 'Data tidak cocok.';
+          }
           renderHalaman();
           return;
         }
@@ -677,8 +691,38 @@ function renderHalaman() {
 
   akar.appendChild(buatElemenHeaderSekolah());
 
+  const modePemeliharaanAktif =
+    statusPublik.pengaturan.mode_pemeliharaan === true || statusPublik.pengaturan.mode_pemeliharaan === 'ya';
+
   const bagianKonten = [];
-  if (!statusPublik.tokenSiswa) {
+  if (modePemeliharaanAktif) {
+    bagianKonten.push(
+      buatElemen('section', { className: 'kartu-publik kartu-pemeliharaan-publik', role: 'status' }, [
+        buatElemen('div', { className: 'ikon-pemeliharaan-publik', 'aria-hidden': 'true' }, [
+          ikonLucide('wrench')
+        ]),
+        buatElemen('h2', { className: 'judul-pemeliharaan-publik', textContent: 'Portal Sedang Dalam Pemeliharaan' }),
+        buatElemen('p', {
+          className: 'teks-pemeliharaan-publik',
+          textContent:
+            statusPublik.pengaturan.pesan_pemeliharaan ||
+            'Sistem sedang dalam pemeliharaan atau pemulihan data oleh Admin sekolah. Silakan coba kembali beberapa saat lagi.'
+        }),
+        buatElemen(
+          'button',
+          {
+            type: 'button',
+            className: 'tombol-publik tombol-sekunder-publik',
+            onClick: async () => {
+              statusPublik.memuatAwal = true;
+              await inisialisasiPortalCekNilai();
+            }
+          },
+          [ikonLucide('refresh-cw'), buatElemen('span', { textContent: 'Periksa Kembali' })]
+        )
+      ])
+    );
+  } else if (!statusPublik.tokenSiswa) {
     bagianKonten.push(buatElemenFormVerifikasi());
   } else {
     bagianKonten.push(...buatElemenDasborSiswa());

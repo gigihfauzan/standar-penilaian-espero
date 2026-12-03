@@ -55,7 +55,9 @@ const statusAuth = {
     laporan_tanda_varian_default: 'ya',
     laporan_tampil_peringkat_siswa_default: 'ya',
     laporan_tampil_pembanding_siswa_default: 'ya',
-    wajib_pin_siswa: 'tidak'
+    wajib_pin_siswa: 'tidak',
+    mode_pemeliharaan: false,
+    pesan_pemeliharaan: ''
   }
 };
 

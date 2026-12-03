@@ -60,7 +60,17 @@ const PENGATURAN_AWAL_DEMO = {
   laporan_tanda_varian_default: 'ya',
   laporan_tampil_peringkat_siswa_default: 'ya',
   laporan_tampil_pembanding_siswa_default: 'ya',
-  wajib_pin_siswa: 'tidak'
+  wajib_pin_siswa: 'tidak',
+  mode_pemeliharaan: 'tidak',
+  pesan_pemeliharaan: 'Sistem E-Nilai sedang dalam pemeliharaan atau pemulihan data oleh Admin. Silakan coba kembali beberapa saat lagi.',
+  id_folder_induk_drive: 'DRV_DEMO_INDUK',
+  id_folder_arsip_drive: 'DRV_DEMO_ARSIP',
+  id_folder_backup_drive: 'DRV_DEMO_BACKUP',
+  backup_jadwal_aktif: 'tidak',
+  backup_jadwal_frekuensi: 'mingguan',
+  backup_jadwal_hari: 'MINGGU',
+  backup_jadwal_jam: '2',
+  backup_retensi_jumlah: '12'
 };
 
 const AKUN_AWAL_DEMO = [
@@ -305,7 +315,47 @@ async function muatAtauInisialisasiDbDemo() {
     log: [],
     log_cek_nilai: [],
     gagal_cek_nilai: { per_id: {}, global: { jumlah: 0, blokir_sampai: 0 } },
-    sesi_siswa: {}
+    sesi_siswa: {},
+    arsip: [],
+    backup: [],
+    _drive_files: {},
+    _unggah_chunk: {},
+    _sesi_restore: null,
+    _akses_drive: {
+      akun_eksekutor: 'operator.enilai@belajar.id',
+      spreadsheet: {
+        id: 'SS_DEMO_ENILAI',
+        nama: 'Database E-Nilai SMPN 1 Nusantara',
+        url: '#demo-spreadsheet',
+        pemilik: 'admin.sekolah@belajar.id',
+        editors: ['admin.sekolah@belajar.id'],
+        viewers: []
+      },
+      folder_induk: {
+        id: 'DRV_DEMO_INDUK',
+        nama: 'E-Nilai',
+        url: '#demo-folder-enilai',
+        pemilik: 'admin.sekolah@belajar.id',
+        editors: ['admin.sekolah@belajar.id'],
+        viewers: []
+      },
+      folder_arsip: {
+        id: 'DRV_DEMO_ARSIP',
+        nama: 'ARSIP',
+        url: '#demo-folder-arsip',
+        pemilik: 'admin.sekolah@belajar.id',
+        editors: ['admin.sekolah@belajar.id', 'standar.penilaian@belajar.id'],
+        viewers: ['kepsek@belajar.id']
+      },
+      folder_backup: {
+        id: 'DRV_DEMO_BACKUP',
+        nama: 'BACKUP',
+        url: '#demo-folder-backup',
+        pemilik: 'admin.sekolah@belajar.id',
+        editors: ['admin.sekolah@belajar.id'],
+        viewers: []
+      }
+    }
   };
   localStorage.setItem(KUNCI_DB_DEMO, JSON.stringify(db));
   return db;
@@ -752,6 +802,41 @@ function pastikanMigrasiDbDemo(db) {
     db._seed_publik_v5c = true;
     berubah = true;
   }
+  if (!Array.isArray(db.arsip)) {
+    db.arsip = [];
+    berubah = true;
+  }
+  if (!Array.isArray(db.backup)) {
+    db.backup = [];
+    berubah = true;
+  }
+  if (!db._drive_files || typeof db._drive_files !== 'object') {
+    db._drive_files = {};
+    berubah = true;
+  }
+  if (!db._unggah_chunk || typeof db._unggah_chunk !== 'object') {
+    db._unggah_chunk = {};
+    berubah = true;
+  }
+  if (!db._akses_drive || typeof db._akses_drive !== 'object') {
+    db._akses_drive = {
+      akun_eksekutor: 'operator.enilai@belajar.id',
+      spreadsheet: { id: 'SS_DEMO_ENILAI', nama: 'Database E-Nilai SMPN 1 Nusantara', url: '#demo-spreadsheet', pemilik: 'admin.sekolah@belajar.id', editors: ['admin.sekolah@belajar.id'], viewers: [] },
+      folder_induk: { id: 'DRV_DEMO_INDUK', nama: 'E-Nilai', url: '#demo-folder-enilai', pemilik: 'admin.sekolah@belajar.id', editors: ['admin.sekolah@belajar.id'], viewers: [] },
+      folder_arsip: { id: 'DRV_DEMO_ARSIP', nama: 'ARSIP', url: '#demo-folder-arsip', pemilik: 'admin.sekolah@belajar.id', editors: ['admin.sekolah@belajar.id', 'standar.penilaian@belajar.id'], viewers: ['kepsek@belajar.id'] },
+      folder_backup: { id: 'DRV_DEMO_BACKUP', nama: 'BACKUP', url: '#demo-folder-backup', pemilik: 'admin.sekolah@belajar.id', editors: ['admin.sekolah@belajar.id'], viewers: [] }
+    };
+    berubah = true;
+  }
+  for (const t of db.tahun_ajaran || []) {
+    if (t.status_tutup === undefined) {
+      t.status_tutup = 'terbuka';
+      t.ditutup_pada = t.ditutup_pada || '';
+      t.ditutup_oleh = t.ditutup_oleh || '';
+      t.dipangkas_pada = t.dipangkas_pada || '';
+      berubah = true;
+    }
+  }
   if (berubah) simpanDbDemo(db);
   return db;
 }
@@ -941,7 +1026,9 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
       tema_bawaan: p.tema_bawaan,
       mode_gelap_bawaan: p.mode_gelap_bawaan,
       logo_data_uri: p.logo_data_uri,
-      wajib_pin_siswa: String(p.wajib_pin_siswa || 'tidak') === 'ya'
+      wajib_pin_siswa: String(p.wajib_pin_siswa || 'tidak') === 'ya',
+      mode_pemeliharaan: String(p.mode_pemeliharaan || 'tidak') === 'ya',
+      pesan_pemeliharaan: String(p.pesan_pemeliharaan || PENGATURAN_AWAL_DEMO.pesan_pemeliharaan)
     });
   }
 
@@ -983,8 +1070,14 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
     }
 
     delete db.gagal_login[username];
-    pengguna.login_terakhir = new Date().toISOString();
     const { asli, efektif } = perluasPeranDemo(pengguna.peran);
+    if (String(db.pengaturan.mode_pemeliharaan || 'tidak') === 'ya' && !efektif.includes('admin')) {
+      return balasanError(
+        'MODE_PEMELIHARAAN',
+        db.pengaturan.pesan_pemeliharaan || 'Sistem sedang dalam pemeliharaan oleh Admin. Hanya akun Admin yang dapat masuk sementara waktu.'
+      );
+    }
+    pengguna.login_terakhir = new Date().toISOString();
     const tokenBaru = buatSaltAcak() + buatSaltAcak();
     const sesiBaru = {
       id_pengguna: pengguna.id_pengguna,
@@ -1019,14 +1112,21 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
     sesi.kedaluwarsa_pada = Date.now() + 21600 * 1000;
     simpanDbDemo(db);
 
-    if (aksi === 'cekSesi') {
-      return balasanSukses({ pengguna: profilPenggunaDemo(db, sesi), masa_berlaku_detik: 21600 });
-    }
-
     if (aksi === 'logout') {
       delete db.sesi[token];
       simpanDbDemo(db);
       return balasanSukses({ pesan: 'Anda telah keluar dari sistem.' });
+    }
+
+    if (String(db.pengaturan.mode_pemeliharaan || 'tidak') === 'ya' && !sesi.peran_efektif.includes('admin')) {
+      return balasanError(
+        'MODE_PEMELIHARAAN',
+        db.pengaturan.pesan_pemeliharaan || 'Sistem sedang dalam pemeliharaan oleh Admin. Silakan coba kembali setelah pemeliharaan selesai.'
+      );
+    }
+
+    if (aksi === 'cekSesi') {
+      return balasanSukses({ pengguna: profilPenggunaDemo(db, sesi), masa_berlaku_detik: 21600 });
     }
 
     if (aksi === 'gantiPassword') {
@@ -1138,7 +1238,11 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
       db.tahun_ajaran.push({
         id_ta: buatIdDemo('TA'),
         nama,
-        aktif: !db.tahun_ajaran.some((t) => t.aktif)
+        aktif: !db.tahun_ajaran.some((t) => t.aktif),
+        status_tutup: 'terbuka',
+        ditutup_pada: '',
+        ditutup_oleh: '',
+        dipangkas_pada: ''
       });
     } else {
       const target = db.tahun_ajaran.find((t) => t.id_ta === idTa);
@@ -2165,6 +2269,7 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
     if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
     const { id_ta_sumber, id_ta_tujuan, mode, daftar_penempatan = [], catatan = '' } = data;
     if (daftar_penempatan.length === 0) return balasanError('PENEMPATAN_KOSONG', 'Daftar penempatan kosong.');
+    buatBackupDemoInternal(sesi, 'sebelum_operasi', `Otomatis sebelum naik kelas (${mode})`);
     const idBatch = buatIdDemo('BCH');
     const hariIni = new Date().toISOString().slice(0, 10);
     const setIds = new Set(daftar_penempatan.map((p) => p.id_siswa));
@@ -2705,7 +2810,7 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
     const alasan = String(data.alasan || '').trim();
     const target = (db.kegiatan || []).find((k) => k.id_kegiatan === idKegiatan);
     if (!target) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
-    if (statusBaru === 'diarsipkan') return balasanError('BELUM_TERSEDIA', 'Status "diarsipkan" dikelola pada modul Arsip Tahap 6.');
+    if (statusBaru === 'diarsipkan') return balasanError('GUNAKAN_MODUL_ARSIP', 'Untuk mengarsipkan kegiatan, buka menu Arsip Kegiatan.');
     if (!['draft', 'dibuka', 'dikunci'].includes(statusBaru)) return balasanError('STATUS_TIDAK_VALID', 'Status tidak valid.');
     const statusLama = target.status || 'draft';
     if (statusLama === 'diarsipkan') return balasanError('KEGIATAN_DIARSIPKAN', 'Kegiatan arsip tidak dapat diubah.');
@@ -5256,6 +5361,9 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
   }
 
   if (aksi === 'verifikasiAksesSiswa') {
+    if (String(db.pengaturan.mode_pemeliharaan || 'tidak') === 'ya') {
+      return balasanError('MODE_PEMELIHARAAN', db.pengaturan.pesan_pemeliharaan || 'Portal Cek Nilai sedang dalam pemeliharaan. Silakan coba kembali nanti.');
+    }
     const mulaiMs = Date.now();
     const padDemo = async () => {
       const selisih = 320 - (Date.now() - mulaiMs);
@@ -5355,6 +5463,9 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
   }
 
   if (aksi === 'ambilLaporanPublikSiswa') {
+    if (String(db.pengaturan.mode_pemeliharaan || 'tidak') === 'ya') {
+      return balasanError('MODE_PEMELIHARAAN', db.pengaturan.pesan_pemeliharaan || 'Portal Cek Nilai sedang dalam pemeliharaan. Silakan coba kembali nanti.');
+    }
     const tokenSiswa = String(data.token_siswa || token || '').trim();
     const sSiswa = tokenSiswa && db.sesi_siswa ? db.sesi_siswa[tokenSiswa] : null;
     if (!sSiswa || sSiswa.kedaluwarsa_pada < Date.now()) {
@@ -5394,6 +5505,893 @@ export async function prosesDemoBackend(aksi, token, data = {}) {
       simpanDbDemo(db);
     }
     return balasanSukses({ keluar: true });
+  }
+
+  /* ============================================================================
+     TAHAP 6A: ARSIP KEGIATAN, BACKUP, RESTORE, PEMELIHARAAN, TUTUP TA & AKSES
+     ============================================================================ */
+
+  const sha256HexBytesDemo = async (uint8) => {
+    const dig = await crypto.subtle.digest('SHA-256', uint8);
+    return Array.from(new Uint8Array(dig), (b) => b.toString(16).padStart(2, '0')).join('');
+  };
+
+  const teksKeBase64Demo = (teks) => {
+    const bytes = new TextEncoder().encode(String(teks || ''));
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  };
+
+  const base64KeTeksDemo = (b64) => {
+    const bin = atob(String(b64 || ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  };
+
+  const base64KeBytesDemo = (b64) => {
+    const bin = atob(String(b64 || ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  };
+
+  const buatNamaFileArsipDemo = (keg, taNama, eks) => {
+    const j = String(keg.jenis || keg.nama || 'ARSIP').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+    const s = String(keg.semester || '1').trim();
+    const ta = String(taNama || '').trim().replace(/\//g, '-');
+    return `${j}_SEMESTER ${s}_TAHUN AJARAN ${ta || 'ARSIP'}.${eks || 'xlsx'}`;
+  };
+
+  const jalankanDenganSnapshotDemo = (snap, fn) => {
+    const cadangan = {
+      kelas: db.kelas,
+      mapel_slot: db.mapel_slot,
+      mapel_varian: db.mapel_varian,
+      penugasan: db.penugasan,
+      pengguna: db.pengguna,
+      siswa: db.siswa,
+      riwayat_kelas: db.riwayat_kelas,
+      kktp_mapel: db.kktp_mapel,
+      status_siswa_kegiatan: db.status_siswa_kegiatan,
+      nilai: db.nilai,
+      status_input: db.status_input,
+      tahun_ajaran: db.tahun_ajaran,
+      pengaturan: db.pengaturan
+    };
+    try {
+      db.kelas = snap.kelas || [];
+      db.mapel_slot = snap.mapel_slot || [];
+      db.mapel_varian = snap.mapel_varian || [];
+      db.penugasan = snap.penugasan || [];
+      db.pengguna = snap.wali_pengguna || [];
+      db.siswa = snap.siswa || [];
+      db.riwayat_kelas = snap.riwayat_kelas || [];
+      db.kktp_mapel = snap.kktp_mapel || [];
+      db.status_siswa_kegiatan = snap.status_siswa_kegiatan || [];
+      db.nilai = snap.nilai || [];
+      db.status_input = snap.status_input || [];
+      db.tahun_ajaran = [{ id_ta: snap.kegiatan.id_ta, nama: snap.tahun_ajaran_nama || '-', aktif: true }];
+      db.pengaturan = { ...db.pengaturan, ...(snap.pengaturan_kop || {}) };
+      return fn();
+    } finally {
+      Object.assign(db, cadangan);
+    }
+  };
+
+  const susunGrafikDariHasilMesinDemo = (keg, hasilMesin) => {
+    const namaKegAtas = String(keg.nama || keg.jenis || 'PENILAIAN').trim().toUpperCase();
+    const grafik_per_tingkat = {};
+    for (const tg of keg.tingkat_peserta || []) {
+      const rekap = hasilMesin.rekap_per_tingkat[tg];
+      if (!rekap) continue;
+      const slotItems = (rekap.slot_mapel || []).map((sl) => {
+        const st = (rekap.statistik_slot && rekap.statistik_slot[sl.id_slot]) || {};
+        return {
+          id_slot: sl.id_slot,
+          kode: sl.kode,
+          nama: sl.nama,
+          singkatan: sl.singkatan || sl.nama,
+          kktp: sl.kktp,
+          total_peserta: Number(st.total_peserta) || 0,
+          terisi: Number(st.terisi) || 0,
+          tertinggi: st.tertinggi !== null && st.tertinggi !== undefined ? Number(st.tertinggi) : null,
+          terendah: st.terendah !== null && st.terendah !== undefined ? Number(st.terendah) : null,
+          rata_rata: st.rata_rata !== null && st.rata_rata !== undefined ? Number(st.rata_rata) : null,
+          tuntas: Number(st.tuntas) || 0,
+          belum_tuntas: Number(st.belum_tuntas) || 0,
+          persen_tuntas: st.persen_tuntas !== null && st.persen_tuntas !== undefined ? Number(st.persen_tuntas) : null
+        };
+      });
+      const rombelItems = (rekap.daftar_kelas || []).map((kl) => {
+        const rk = kl.ringkasan || {};
+        return {
+          id_kelas: kl.id_kelas,
+          nama_kelas: kl.nama_kelas,
+          nama_kelas_romawi: formatKelasRomawiDemo({ tingkat: tg, nama_kelas: kl.nama_kelas }),
+          jumlah_peserta: Number(rk.jumlah_peserta) || 0,
+          peserta_ada_nilai: Number(rk.peserta_ada_nilai) || 0,
+          rata_rata_seluruh_slot: rk.rata_rata_seluruh_slot !== null && rk.rata_rata_seluruh_slot !== undefined ? Number(rk.rata_rata_seluruh_slot) : null,
+          persen_tuntas_keseluruhan: rk.persen_tuntas_keseluruhan !== null && rk.persen_tuntas_keseluruhan !== undefined ? Number(rk.persen_tuntas_keseluruhan) : null
+        };
+      });
+      grafik_per_tingkat[tg] = {
+        tingkat: tg,
+        tingkat_romawi: romawiTingkatDemo(tg),
+        judul_grafik: `GRAFIK NILAI ${namaKegAtas} TINGKAT ${tg}`,
+        judul_ketuntasan: `KETUNTASAN PER MAPEL ${namaKegAtas} TINGKAT ${tg}`,
+        judul_rombel: `PERBANDINGAN RATA-RATA ANTAR ROMBEL TINGKAT ${tg}`,
+        slot_items: slotItems,
+        rombel_items: rombelItems,
+        ringkasan: rekap.ringkasan || {}
+      };
+    }
+    return grafik_per_tingkat;
+  };
+
+  const SKEMA_TAB_DEMO_ORDER = [
+    'pengaturan', 'pengguna', 'tahun_ajaran', 'kelas', 'siswa', 'riwayat_kelas',
+    'mapel_slot', 'mapel_varian', 'penugasan', 'kegiatan', 'kktp_mapel',
+    'status_siswa_kegiatan', 'nilai', 'log', 'arsip', 'status_input',
+    'backup', 'riwayat_nilai', 'sampah', 'log_cek_nilai'
+  ];
+
+  const ambilSnapshotSemuaTabDemo = () => {
+    const out = {};
+    for (const tab of SKEMA_TAB_DEMO_ORDER) {
+      if (tab === 'pengaturan') {
+        out[tab] = Object.entries(db.pengaturan || {}).map(([kunci, nilai]) => ({ kunci, nilai }));
+      } else {
+        out[tab] = JSON.parse(JSON.stringify(Array.isArray(db[tab]) ? db[tab] : []));
+      }
+    }
+    return out;
+  };
+
+  function buatBackupDemoInternal(sesiAktif, jenis, catatan) {
+    const jenisNorm = ['manual', 'terjadwal', 'sebelum_operasi'].includes(String(jenis || '').toLowerCase())
+      ? String(jenis).toLowerCase()
+      : 'manual';
+    const waktu = new Date().toISOString().replace('T', ' ').slice(0, 19);
+    const stamp = waktu.replace(/[-: ]/g, '').slice(0, 14);
+    const namaFile = `BACKUP_${jenisNorm.toUpperCase()}_${stamp}`;
+    const snapTabs = ambilSnapshotSemuaTabDemo();
+    const ringkasan = {};
+    for (const tab of SKEMA_TAB_DEMO_ORDER) {
+      ringkasan[tab] = (snapTabs[tab] || []).length;
+    }
+    const teks = JSON.stringify(snapTabs);
+    const idFile = buatIdDemo('BKPDRV');
+    db._drive_files[idFile] = {
+      id: idFile,
+      nama: `${namaFile}.json`,
+      mimeType: 'application/json',
+      base64: teksKeBase64Demo(teks),
+      ukuran: teks.length,
+      tabs: snapTabs
+    };
+    const entri = {
+      id_backup: buatIdDemo('BKP'),
+      id_file_drive: idFile,
+      nama_file: namaFile,
+      jenis: jenisNorm,
+      ukuran: teks.length,
+      waktu,
+      dibuat_oleh: sesiAktif ? sesiAktif.nama_lengkap : 'Jadwal Otomatis',
+      catatan: String(catatan || ''),
+      ringkasan_baris_json: JSON.stringify(ringkasan)
+    };
+    if (!Array.isArray(db.backup)) db.backup = [];
+    db.backup.push(entri);
+
+    // Terapkan retensi hanya untuk manual/terjadwal; sebelum_operasi SELALU dilindungi
+    let retensi = parseInt(db.pengaturan.backup_retensi_jumlah || '12', 10);
+    if (Number.isNaN(retensi) || retensi < 3) retensi = 12;
+    const kandidatHapus = db.backup.filter((b) => b.jenis !== 'sebelum_operasi');
+    if (kandidatHapus.length > retensi) {
+      const jumlahHapus = kandidatHapus.length - retensi;
+      const setHapus = new Set(kandidatHapus.slice(0, jumlahHapus).map((b) => b.id_backup));
+      db.backup = db.backup.filter((b) => !setHapus.has(b.id_backup));
+    }
+    simpanDbDemo(db);
+    return entri;
+  }
+
+  // --- ARSIP KEGIATAN ---
+  if (aksi === 'ambilDaftarArsip') {
+    if (!punyaAkses(['admin', 'standar_penilaian', 'kepsek'])) return balasanError('AKSES_DITOLAK', 'Akses modul arsip ditolak.');
+    const tampilkanUsang = Boolean(data.tampilkan_usang);
+    const petaTa = Object.fromEntries((db.tahun_ajaran || []).map((t) => [t.id_ta, t.nama]));
+    const semuaKeg = (db.kegiatan || []).map(normalisasiKegDemo).filter((k) => k.status !== 'draft');
+    const petaKeg = Object.fromEntries(semuaKeg.map((k) => [k.id_kegiatan, k]));
+    const semuaArsip = db.arsip || [];
+    const jumlahUsang = semuaArsip.filter((a) => a.status_arsip === 'usang').length;
+
+    const arsipPerKeg = {};
+    for (const item of semuaArsip) {
+      if (item.status_arsip === 'usang' && !tampilkanUsang) continue;
+      if (!arsipPerKeg[item.id_kegiatan]) arsipPerKeg[item.id_kegiatan] = [];
+      arsipPerKeg[item.id_kegiatan].push(item);
+    }
+
+    const kegiatanList = [...semuaKeg].reverse().map((k) => {
+      const berkas = [...(arsipPerKeg[k.id_kegiatan] || [])].reverse();
+      const snapAktif = berkas.find((b) => b.jenis === 'snapshot_json' && b.status_arsip === 'aktif') || null;
+      return {
+        id_kegiatan: k.id_kegiatan,
+        id_ta: k.id_ta,
+        tahun_ajaran_nama: petaTa[k.id_ta] || '-',
+        jenis: k.jenis,
+        nama: k.nama,
+        semester: k.semester,
+        status: k.status,
+        tingkat_peserta: k.tingkat_peserta,
+        tanggal_dokumen: k.tanggal_dokumen,
+        punya_snapshot_aktif: Boolean(snapAktif),
+        id_arsip_snapshot_aktif: snapAktif ? snapAktif.id_arsip : '',
+        arsip_berkas: berkas
+      };
+    });
+
+    const daftar_arsip = semuaArsip
+      .filter((r) => tampilkanUsang || r.status_arsip !== 'usang')
+      .map((r) => {
+        const kr = petaKeg[r.id_kegiatan] || null;
+        return {
+          ...r,
+          nama_kegiatan: kr ? kr.nama : r.id_kegiatan,
+          tahun_ajaran_nama: kr ? (petaTa[kr.id_ta] || '-') : '-',
+          semester: kr ? kr.semester : '-'
+        };
+      })
+      .reverse();
+
+    return balasanSukses({
+      boleh_arsipkan: punyaAkses(['standar_penilaian']),
+      boleh_buka_kembali: punyaAkses(['admin']),
+      jumlah_arsip_usang: jumlahUsang,
+      tampilkan_usang: tampilkanUsang,
+      id_folder_arsip_drive: db.pengaturan.id_folder_arsip_drive || 'DRV_DEMO_ARSIP',
+      kegiatan: kegiatanList,
+      daftar_arsip
+    });
+  }
+
+  if (aksi === 'mulaiArsipKegiatan') {
+    if (!punyaAkses(['admin', 'standar_penilaian'])) return balasanError('AKSES_DITOLAK', 'Hanya Standar Penilaian dan Admin yang dapat mengarsipkan kegiatan.');
+    const idKegiatan = String(data.id_kegiatan || '').trim();
+    const kunciDulu = Boolean(data.kunci_dulu);
+    const kegMentah = (db.kegiatan || []).find((k) => k.id_kegiatan === idKegiatan);
+    if (!kegMentah) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan penilaian tidak ditemukan.');
+    if (kegMentah.status === 'draft') return balasanError('STATUS_TIDAK_VALID', 'Kegiatan berstatus Draft tidak dapat diarsipkan.');
+    if (kegMentah.status === 'diarsipkan') return balasanError('SUDAH_DIARSIPKAN', 'Kegiatan ini sudah berstatus Diarsipkan.');
+    if (kegMentah.status === 'dibuka') {
+      if (!kunciDulu) return balasanError('KEGIATAN_BELUM_DIKUNCI', 'Kegiatan masih berstatus Dibuka. Kunci kegiatan terlebih dahulu sebelum mengarsipkan.');
+      kegMentah.status = 'dikunci';
+      kegMentah.dikunci_pada = new Date().toISOString().replace('T', ' ').slice(0, 19);
+    }
+    const jumlahDraft = (db.nilai || []).filter((n) => n.id_kegiatan === idKegiatan && String(n.status || '').toLowerCase() === 'draft').length;
+    if (jumlahDraft > 0) {
+      return balasanError('MASIH_ADA_NILAI_DRAFT', `Tidak dapat mengarsipkan: masih terdapat ${jumlahDraft} sel nilai berstatus Draft. Finalkan seluruh nilai terlebih dahulu.`);
+    }
+
+    const keg = normalisasiKegDemo(kegMentah);
+    const taObj = (db.tahun_ajaran || []).find((t) => t.id_ta === keg.id_ta);
+    const taNama = taObj ? taObj.nama : '-';
+    const slotTa = (db.mapel_slot || []).filter((s) => s.id_ta === keg.id_ta);
+    const setSlot = new Set(slotTa.map((s) => s.id_slot));
+    const varianTa = (db.mapel_varian || []).filter((v) => setSlot.has(v.id_slot));
+    const siswaBersih = (db.siswa || []).map((s) => ({ ...s, pin_hash: '' }));
+    const waliPengguna = (db.pengguna || []).map((u) => ({
+      id_pengguna: u.id_pengguna,
+      username: u.username,
+      nama_lengkap: u.nama_lengkap,
+      nip: u.nip || '',
+      peran: u.peran,
+      status: u.status
+    }));
+
+    const snapshotObj = {
+      manifest: {
+        versi_format: '1.0',
+        dibuat_pada: new Date().toISOString().replace('T', ' ').slice(0, 19),
+        dibuat_oleh: sesi.nama_lengkap,
+        id_kegiatan: keg.id_kegiatan,
+        nama_kegiatan: keg.nama,
+        tahun_ajaran: taNama,
+        semester: keg.semester,
+        jumlah_baris: {
+          kelas: (db.kelas || []).filter((k) => k.id_ta === keg.id_ta).length,
+          siswa: siswaBersih.length,
+          nilai: (db.nilai || []).filter((n) => n.id_kegiatan === keg.id_kegiatan).length
+        }
+      },
+      kegiatan: keg,
+      tahun_ajaran_nama: taNama,
+      pengaturan_kop: susunPengaturanLaporanDemo(),
+      kelas: (db.kelas || []).filter((k) => k.id_ta === keg.id_ta),
+      mapel_slot: slotTa,
+      mapel_varian: varianTa,
+      penugasan: (db.penugasan || []).filter((p) => p.id_ta === keg.id_ta),
+      kktp_mapel: (db.kktp_mapel || []).filter((k) => k.id_kegiatan === keg.id_kegiatan),
+      status_siswa_kegiatan: (db.status_siswa_kegiatan || []).filter((s) => s.id_kegiatan === keg.id_kegiatan),
+      siswa: siswaBersih,
+      riwayat_kelas: (db.riwayat_kelas || []).filter((r) => r.id_ta === keg.id_ta),
+      nilai: (db.nilai || []).filter((n) => n.id_kegiatan === keg.id_kegiatan),
+      status_input: (db.status_input || []).filter((s) => s.id_kegiatan === keg.id_kegiatan),
+      wali_pengguna: waliPengguna
+    };
+
+    const namaFileJson = `${buatNamaFileArsipDemo(keg, taNama, 'xlsx').replace(/\.xlsx$/i, '')}_SNAPSHOT.json.gz`;
+    const teksSnap = JSON.stringify(snapshotObj);
+    const bytesSnap = new TextEncoder().encode(teksSnap);
+    const checksum = await sha256HexBytesDemo(bytesSnap);
+    const idFile = buatIdDemo('ARSDRV');
+    db._drive_files[idFile] = {
+      id: idFile,
+      nama: namaFileJson,
+      mimeType: 'application/gzip',
+      base64: teksKeBase64Demo(teksSnap),
+      ukuran: bytesSnap.length,
+      checksum
+    };
+
+    const barisArsip = {
+      id_arsip: buatIdDemo('ARS'),
+      id_kegiatan: keg.id_kegiatan,
+      jenis: 'snapshot_json',
+      nama_file: namaFileJson,
+      id_file_drive: idFile,
+      checksum,
+      ukuran: bytesSnap.length,
+      dibuat_oleh: sesi.nama_lengkap,
+      waktu: new Date().toISOString().replace('T', ' ').slice(0, 19),
+      status_verifikasi: 'terverifikasi',
+      status_arsip: 'aktif',
+      alasan_buka: '',
+      dibuka_ulang_oleh: '',
+      dibuka_ulang_pada: ''
+    };
+    db.arsip.push(barisArsip);
+
+    const hasilMesin = jalankanDenganSnapshotDemo(snapshotObj, () => hitungMesinNilaiDemo(keg, true));
+    const tingkatList = keg.tingkat_peserta || [];
+    const daftar_lembar = (hasilMesin.daftar_kelas || []).map((kl) => hasilMesin.lembar_per_kelas[kl.id_kelas]).filter(Boolean);
+    const daftar_paralel = tingkatList.map((tg) => hasilMesin.lembar_paralel_per_tingkat[tg]).filter(Boolean);
+    const daftar_rekap = tingkatList.map((tg) => hasilMesin.rekap_per_tingkat[tg]).filter(Boolean);
+    const grafik_per_tingkat = susunGrafikDariHasilMesinDemo(keg, hasilMesin);
+
+    db.log.push({ waktu: new Date().toISOString().replace('T', ' ').slice(0, 19), id_pengguna: sesi.id_pengguna, aksi: 'BUAT_SNAPSHOT_ARSIP', rincian: `Snapshot ${namaFileJson}` });
+    simpanDbDemo(db);
+
+    return balasanSukses({
+      arsip_snapshot: barisArsip,
+      manifest: snapshotObj.manifest,
+      nama_file_excel_target: buatNamaFileArsipDemo(keg, taNama, 'xlsx'),
+      data_arsip_excel: {
+        kegiatan: hasilMesin.kegiatan,
+        tahun_ajaran_nama: taNama,
+        hanya_final: true,
+        pengaturan_kop: snapshotObj.pengaturan_kop,
+        daftar_lembar,
+        daftar_paralel,
+        daftar_rekap,
+        ringkasan_sekolah: hasilMesin.ringkasan_sekolah,
+        grafik_per_tingkat
+      }
+    });
+  }
+
+  if (aksi === 'mulaiUnggahChunkDrive') {
+    if (!punyaAkses(['admin', 'standar_penilaian'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const idKegiatan = String(data.id_kegiatan || '').trim();
+    const namaFile = String(data.nama_file || '').trim();
+    const totalChunk = parseInt(data.total_chunk, 10);
+    if (!idKegiatan || !namaFile || Number.isNaN(totalChunk) || totalChunk < 1 || totalChunk > 60) {
+      return balasanError('UNGGAH_TIDAK_VALID', 'Parameter unggahan bertahap tidak valid.');
+    }
+    const idUnggah = buatIdDemo('UP');
+    db._unggah_chunk[idUnggah] = {
+      id_unggah: idUnggah,
+      id_pengguna: sesi.id_pengguna,
+      id_kegiatan: idKegiatan,
+      nama_file: namaFile,
+      mime_type: String(data.mime_type || 'application/octet-stream'),
+      total_chunk: totalChunk,
+      jenis_arsip: String(data.jenis_arsip || 'excel_arsip'),
+      checksum_sha256: String(data.checksum_sha256 || '').toLowerCase(),
+      chunks: {}
+    };
+    simpanDbDemo(db);
+    return balasanSukses({ id_unggah: idUnggah, total_chunk: totalChunk });
+  }
+
+  if (aksi === 'kirimChunkDrive') {
+    if (!punyaAkses(['admin', 'standar_penilaian'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const idUnggah = String(data.id_unggah || '').trim();
+    const indeks = parseInt(data.indeks, 10);
+    const isiBase64 = String(data.isi_base64 || '');
+    const meta = db._unggah_chunk[idUnggah];
+    if (!meta) return balasanError('SESI_UNGGAH_HABIS', 'Sesi unggah kedaluwarsa.');
+    if (meta.id_pengguna !== sesi.id_pengguna) return balasanError('AKSES_DITOLAK', 'Sesi unggah milik pengguna lain.');
+    if (Number.isNaN(indeks) || indeks < 0 || indeks >= meta.total_chunk || !isiBase64) {
+      return balasanError('CHUNK_TIDAK_VALID', 'Potongan berkas tidak valid.');
+    }
+    meta.chunks[indeks] = isiBase64;
+    simpanDbDemo(db);
+    return balasanSukses({ id_unggah: idUnggah, indeks, diterima: true });
+  }
+
+  if (aksi === 'selesaikanUnggahChunkDrive') {
+    if (!punyaAkses(['admin', 'standar_penilaian'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const idUnggah = String(data.id_unggah || '').trim();
+    const meta = db._unggah_chunk[idUnggah];
+    if (!meta) return balasanError('SESI_UNGGAH_HABIS', 'Sesi unggah tidak ditemukan.');
+    const bagian = [];
+    for (let i = 0; i < meta.total_chunk; i++) {
+      if (!meta.chunks[i]) return balasanError('CHUNK_HILANG', `Potongan ke-${i + 1} hilang.`);
+      bagian.push(meta.chunks[i]);
+    }
+    const gabB64 = bagian.join('');
+    const bytes = base64KeBytesDemo(gabB64);
+    const checksumAktual = await sha256HexBytesDemo(bytes);
+    if (meta.checksum_sha256 && checksumAktual !== meta.checksum_sha256) {
+      return balasanError('CHECKSUM_UNGGAH_GAGAL', 'Checksum berkas yang diterima tidak cocok.');
+    }
+    const idFile = buatIdDemo('ARSDRV');
+    db._drive_files[idFile] = {
+      id: idFile,
+      nama: meta.nama_file,
+      mimeType: meta.mime_type,
+      base64: gabB64,
+      ukuran: bytes.length,
+      checksum: checksumAktual
+    };
+    const barisArsip = {
+      id_arsip: buatIdDemo('ARS'),
+      id_kegiatan: meta.id_kegiatan,
+      jenis: meta.jenis_arsip || 'excel_arsip',
+      nama_file: meta.nama_file,
+      id_file_drive: idFile,
+      checksum: checksumAktual,
+      ukuran: bytes.length,
+      dibuat_oleh: sesi.nama_lengkap,
+      waktu: new Date().toISOString().replace('T', ' ').slice(0, 19),
+      status_verifikasi: 'terverifikasi',
+      status_arsip: 'aktif',
+      alasan_buka: '',
+      dibuka_ulang_oleh: '',
+      dibuka_ulang_pada: ''
+    };
+    db.arsip.push(barisArsip);
+    delete db._unggah_chunk[idUnggah];
+    db.log.push({ waktu: new Date().toISOString().replace('T', ' ').slice(0, 19), id_pengguna: sesi.id_pengguna, aksi: 'UNGGAH_ARSIP_DRIVE', rincian: meta.nama_file });
+    simpanDbDemo(db);
+    return balasanSukses({ arsip: barisArsip });
+  }
+
+  if (aksi === 'finalisasiArsipKegiatan') {
+    if (!punyaAkses(['admin', 'standar_penilaian'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const idKegiatan = String(data.id_kegiatan || '').trim();
+    const punyaSnap = (db.arsip || []).some((a) => a.id_kegiatan === idKegiatan && a.jenis === 'snapshot_json' && a.status_arsip === 'aktif');
+    if (!punyaSnap) return balasanError('SNAPSHOT_BELUM_ADA', 'Snapshot arsip aktif belum dibuat.');
+    const keg = (db.kegiatan || []).find((k) => k.id_kegiatan === idKegiatan);
+    if (!keg) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
+    if (keg.status !== 'dikunci' && keg.status !== 'diarsipkan') {
+      return balasanError('STATUS_TIDAK_VALID', 'Kegiatan harus berstatus Dikunci sebelum difinalkan menjadi Diarsipkan.');
+    }
+    keg.status = 'diarsipkan';
+    db.log.push({ waktu: new Date().toISOString().replace('T', ' ').slice(0, 19), id_pengguna: sesi.id_pengguna, aksi: 'ARSIPKAN_KEGIATAN', rincian: keg.nama });
+    simpanDbDemo(db);
+    return balasanSukses({ id_kegiatan: idKegiatan, status: 'diarsipkan', nama_kegiatan: keg.nama });
+  }
+
+  if (aksi === 'bukaSnapshotArsip') {
+    if (!punyaAkses(['admin', 'standar_penilaian', 'kepsek'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const idArsip = String(data.id_arsip || '').trim();
+    const idKegiatan = String(data.id_kegiatan || '').trim();
+    const mode = String(data.mode || 'ringkas').trim().toLowerCase();
+    const target = [...(db.arsip || [])].reverse().find((a) =>
+      (idArsip && a.id_arsip === idArsip) ||
+      (!idArsip && idKegiatan && a.id_kegiatan === idKegiatan && a.jenis === 'snapshot_json' && a.status_arsip === 'aktif')
+    );
+    if (!target || target.jenis !== 'snapshot_json') return balasanError('SNAPSHOT_TIDAK_DITEMUKAN', 'Snapshot arsip tidak ditemukan.');
+    const file = db._drive_files[target.id_file_drive];
+    if (!file) return balasanError('ARSIP_FILE_HILANG', 'Berkas snapshot di Drive tidak ditemukan.');
+    const teksJson = base64KeTeksDemo(file.base64);
+    const checksumAktual = await sha256HexBytesDemo(new TextEncoder().encode(teksJson));
+    if (target.checksum && checksumAktual !== target.checksum) {
+      target.status_verifikasi = 'rusak';
+      simpanDbDemo(db);
+      return balasanError('INTEGRITAS_ARSIP_GAGAL', `Checksum berkas arsip "${target.nama_file}" tidak cocok.`);
+    }
+    const snap = JSON.parse(teksJson);
+    if (mode === 'laporan_siswa') {
+      const idSiswa = String(data.id_siswa || '').trim();
+      if (!idSiswa) return balasanError('SISWA_WAJIB', 'Pilih siswa target.');
+      const lap = jalankanDenganSnapshotDemo(snap, () => {
+        const hm = hitungMesinNilaiDemo(snap.kegiatan, true);
+        return dataLaporanSiswaDemo(snap.kegiatan, idSiswa, {
+          hanya_final: true,
+          tampilkan_peringkat: data.tampilkan_peringkat !== undefined ? Boolean(data.tampilkan_peringkat) : Boolean(snap.kegiatan.tampil_peringkat_siswa),
+          tampilkan_pembanding: data.tampilkan_pembanding !== undefined ? Boolean(data.tampilkan_pembanding) : Boolean(snap.kegiatan.tampil_pembanding_siswa),
+          mode_lihat_siswa: false
+        }, hm);
+      });
+      return balasanSukses({ mode_arsip: true, arsip: target, laporan_siswa: lap });
+    }
+    const hasilMesin = jalankanDenganSnapshotDemo(snap, () => hitungMesinNilaiDemo(snap.kegiatan, true));
+    const grafik_per_tingkat = susunGrafikDariHasilMesinDemo(snap.kegiatan, hasilMesin);
+    return balasanSukses({
+      mode_arsip: true,
+      arsip: target,
+      manifest: snap.manifest || {},
+      tahun_ajaran_nama: snap.tahun_ajaran_nama,
+      pengaturan_kop: snap.pengaturan_kop,
+      hasil_mesin: hasilMesin,
+      grafik_per_tingkat
+    });
+  }
+
+  if (aksi === 'verifikasiIntegritasArsip') {
+    if (!punyaAkses(['admin', 'standar_penilaian', 'kepsek'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const target = (db.arsip || []).find((a) => a.id_arsip === String(data.id_arsip || '').trim());
+    if (!target) return balasanError('ARSIP_TIDAK_DITEMUKAN', 'Catatan arsip tidak ditemukan.');
+    const file = db._drive_files[target.id_file_drive];
+    if (!file) return balasanError('ARSIP_FILE_HILANG', 'Berkas arsip tidak ditemukan.');
+    const bytes = base64KeBytesDemo(file.base64);
+    const checksumAktual = await sha256HexBytesDemo(bytes);
+    if (target.checksum && checksumAktual !== target.checksum) {
+      target.status_verifikasi = 'rusak';
+      simpanDbDemo(db);
+      return balasanError('INTEGRITAS_ARSIP_GAGAL', `Checksum berkas arsip "${target.nama_file}" tidak cocok.`);
+    }
+    target.status_verifikasi = 'terverifikasi';
+    simpanDbDemo(db);
+    return balasanSukses({ id_arsip: target.id_arsip, nama_file: target.nama_file, status_verifikasi: 'terverifikasi', ukuran: bytes.length, checksum: checksumAktual });
+  }
+
+  if (aksi === 'unduhBerkasArsipDrive') {
+    if (!punyaAkses(['admin', 'standar_penilaian', 'kepsek'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const target = (db.arsip || []).find((a) => a.id_arsip === String(data.id_arsip || '').trim());
+    if (!target) return balasanError('ARSIP_TIDAK_DITEMUKAN', 'Catatan arsip tidak ditemukan.');
+    const file = db._drive_files[target.id_file_drive];
+    if (!file) return balasanError('ARSIP_FILE_HILANG', 'Berkas arsip tidak ditemukan.');
+    return balasanSukses({
+      id_arsip: target.id_arsip,
+      nama_file: target.nama_file,
+      mime_type: file.mimeType || 'application/octet-stream',
+      ukuran: file.ukuran || 0,
+      checksum: target.checksum || file.checksum || '',
+      isi_base64: file.base64
+    });
+  }
+
+  if (aksi === 'bukaKembaliArsipKegiatan') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Hanya Admin yang dapat membuka kembali arsip kegiatan.');
+    const idKegiatan = String(data.id_kegiatan || '').trim();
+    const alasan = String(data.alasan || '').trim();
+    if (alasan.length < 10) return balasanError('ALASAN_TERLALU_PENDEK', 'Alasan pembukaan kembali arsip wajib diisi minimal 10 karakter.');
+    const keg = (db.kegiatan || []).find((k) => k.id_kegiatan === idKegiatan);
+    if (!keg) return balasanError('KEGIATAN_TIDAK_DITEMUKAN', 'Kegiatan tidak ditemukan.');
+    if (keg.status !== 'diarsipkan') return balasanError('STATUS_TIDAK_VALID', 'Hanya kegiatan berstatus Diarsipkan yang dapat dibuka kembali.');
+    const waktu = new Date().toISOString().replace('T', ' ').slice(0, 19);
+    keg.status = 'dikunci';
+    keg.alasan_buka = `[Buka Arsip] ${alasan}`;
+    let jumlahUsang = 0;
+    for (const a of db.arsip || []) {
+      if (a.id_kegiatan === idKegiatan && a.status_arsip !== 'usang') {
+        a.status_arsip = 'usang';
+        a.alasan_buka = alasan;
+        a.dibuka_ulang_oleh = sesi.nama_lengkap;
+        a.dibuka_ulang_pada = waktu;
+        jumlahUsang += 1;
+      }
+    }
+    db.log.push({ waktu, id_pengguna: sesi.id_pengguna, aksi: 'BUKA_KEMBALI_ARSIP', rincian: `${keg.nama}: ${alasan}` });
+    simpanDbDemo(db);
+    return balasanSukses({ id_kegiatan: idKegiatan, status_baru: 'dikunci', jumlah_arsip_usang: jumlahUsang });
+  }
+
+  // --- BACKUP & PEMELIHARAAN ---
+  const susunStatusBackupDemo = () => {
+    const daftarBackup = [...(db.backup || [])].reverse();
+    const terakhir = daftarBackup[0] || null;
+    const umurHari = terakhir
+      ? Math.max(0, Math.floor((Date.now() - new Date(terakhir.waktu.replace(' ', 'T')).getTime()) / (24 * 3600 * 1000)))
+      : null;
+    let retensi = parseInt(db.pengaturan.backup_retensi_jumlah || '12', 10);
+    if (Number.isNaN(retensi) || retensi < 3) retensi = 12;
+    return {
+      backup_terakhir: terakhir,
+      umur_hari_backup_terakhir: umurHari,
+      perlu_pengingat_backup: !terakhir || umurHari > 8,
+      batas_hari_pengingat: 8,
+      retensi_jumlah: retensi,
+      jumlah_pra_operasi_terlindungi: daftarBackup.filter((b) => b.jenis === 'sebelum_operasi').length,
+      id_folder_backup_drive: db.pengaturan.id_folder_backup_drive || 'DRV_DEMO_BACKUP',
+      jadwal: {
+        aktif: String(db.pengaturan.backup_jadwal_aktif || 'tidak') === 'ya',
+        frekuensi: db.pengaturan.backup_jadwal_frekuensi || 'mingguan',
+        hari: String(db.pengaturan.backup_jadwal_hari || 'MINGGU').toUpperCase(),
+        jam: parseInt(db.pengaturan.backup_jadwal_jam || '2', 10)
+      },
+      mode_pemeliharaan: {
+        aktif: String(db.pengaturan.mode_pemeliharaan || 'tidak') === 'ya',
+        pesan: db.pengaturan.pesan_pemeliharaan || PENGATURAN_AWAL_DEMO.pesan_pemeliharaan
+      },
+      daftar_backup: daftarBackup
+    };
+  };
+
+  if (aksi === 'ambilStatusBackupDanPemeliharaan') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Hanya Admin yang dapat mengelola backup dan pemeliharaan.');
+    return balasanSukses(susunStatusBackupDemo());
+  }
+
+  if (aksi === 'buatBackupSekarang') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Hanya Admin yang dapat membuat cadangan.');
+    const baru = buatBackupDemoInternal(sesi, 'manual', data.catatan || 'Cadangan manual oleh Admin');
+    db.log.push({ waktu: baru.waktu, id_pengguna: sesi.id_pengguna, aksi: 'BACKUP_MANUAL', rincian: baru.nama_file });
+    simpanDbDemo(db);
+    return balasanSukses({ ...susunStatusBackupDemo(), backup_baru: baru });
+  }
+
+  if (aksi === 'simpanJadwalBackup') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Hanya Admin yang dapat mengatur jadwal backup.');
+    const retensi = parseInt(data.retensi_jumlah !== undefined ? data.retensi_jumlah : '12', 10);
+    const jam = parseInt(data.jam !== undefined ? data.jam : '2', 10);
+    if (Number.isNaN(retensi) || retensi < 3 || retensi > 60) return balasanError('RETENSI_TIDAK_VALID', 'Retensi harus antara 3 sampai 60 cadangan.');
+    if (Number.isNaN(jam) || jam < 0 || jam > 23) return balasanError('JAM_TIDAK_VALID', 'Jam harus antara 0 sampai 23.');
+    db.pengaturan.backup_jadwal_aktif = data.aktif ? 'ya' : 'tidak';
+    db.pengaturan.backup_jadwal_frekuensi = String(data.frekuensi || 'mingguan');
+    db.pengaturan.backup_jadwal_hari = String(data.hari || 'MINGGU').toUpperCase();
+    db.pengaturan.backup_jadwal_jam = String(jam);
+    db.pengaturan.backup_retensi_jumlah = String(retensi);
+    simpanDbDemo(db);
+    return balasanSukses(susunStatusBackupDemo());
+  }
+
+  if (aksi === 'simpanModePemeliharaan') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Hanya Admin yang dapat mengatur Mode Pemeliharaan.');
+    const aktif = Boolean(data.aktif);
+    const pesan = String(data.pesan || PENGATURAN_AWAL_DEMO.pesan_pemeliharaan).trim() || PENGATURAN_AWAL_DEMO.pesan_pemeliharaan;
+    db.pengaturan.mode_pemeliharaan = aktif ? 'ya' : 'tidak';
+    db.pengaturan.pesan_pemeliharaan = pesan;
+    db.log.push({ waktu: new Date().toISOString().replace('T', ' ').slice(0, 19), id_pengguna: sesi.id_pengguna, aksi: 'MODE_PEMELIHARAAN', rincian: `${aktif ? 'Aktif' : 'Nonaktif'}: ${pesan}` });
+    simpanDbDemo(db);
+    return balasanSukses({ aktif, pesan });
+  }
+
+  if (aksi === 'eksporDatabaseMentah') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Hanya Admin yang dapat mengekspor database mentah.');
+    const sertakanKredensial = Boolean(data.sertakan_kredensial);
+    const snap = ambilSnapshotSemuaTabDemo();
+    const tabs = {};
+    for (const namaTab of SKEMA_TAB_DEMO_ORDER) {
+      const baris = snap[namaTab] || [];
+      const kolom = baris.length > 0 ? Object.keys(baris[0]) : (namaTab === 'pengaturan' ? ['kunci', 'nilai'] : []);
+      const barisBersih = baris.map((row) => {
+        const salin = { ...row };
+        if (!sertakanKredensial) {
+          if (salin.password_hash) salin.password_hash = '[TERLINDUNGI]';
+          if (salin.salt) salin.salt = '[TERLINDUNGI]';
+          if (salin.pin_hash) salin.pin_hash = '[TERLINDUNGI]';
+        }
+        return salin;
+      });
+      tabs[namaTab] = { kolom, baris: barisBersih };
+    }
+    const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12);
+    return balasanSukses({
+      nama_file: `CADANGAN_DATABASE_ENILAI_${stamp}.xlsx`,
+      waktu_ekspor: new Date().toISOString().replace('T', ' ').slice(0, 19),
+      sertakan_kredensial: sertakanKredensial,
+      tabs
+    });
+  }
+
+  // --- RESTORE BERTAHAP PER TAB ---
+  if (aksi === 'pratinjauRestoreBackup') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Hanya Admin yang dapat melakukan restore.');
+    const target = (db.backup || []).find((b) => b.id_backup === String(data.id_backup || '').trim());
+    if (!target) return balasanError('BACKUP_TIDAK_DITEMUKAN', 'Data cadangan tidak ditemukan.');
+    const file = db._drive_files[target.id_file_drive];
+    if (!file || !file.tabs) return balasanError('BACKUP_FILE_HILANG', 'Berkas cadangan tidak ditemukan.');
+    const saatIni = ambilSnapshotSemuaTabDemo();
+    const perbandingan_tab = SKEMA_TAB_DEMO_ORDER.filter((t) => t !== 'backup').map((namaTab) => {
+      const barisCad = (file.tabs[namaTab] || []).length;
+      const barisAkt = (saatIni[namaTab] || []).length;
+      return {
+        nama_tab: namaTab,
+        ada_di_cadangan: Boolean(file.tabs[namaTab]),
+        baris_cadangan: barisCad,
+        baris_saat_ini: barisAkt,
+        selisih: barisCad - barisAkt
+      };
+    });
+    return balasanSukses({ backup: target, perbandingan_tab });
+  }
+
+  if (aksi === 'mulaiSesiRestore') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Hanya Admin yang dapat melakukan restore.');
+    const idBackup = String(data.id_backup || '').trim();
+    if (String(data.konfirmasi || '').trim().toUpperCase() !== 'PULIHKAN') {
+      return balasanError('KONFIRMASI_TIDAK_COCOK', 'Ketik "PULIHKAN" untuk menyetujui pemulihan database.');
+    }
+    const target = (db.backup || []).find((b) => b.id_backup === idBackup);
+    if (!target) return balasanError('BACKUP_TIDAK_DITEMUKAN', 'Data cadangan tidak ditemukan.');
+    const file = db._drive_files[target.id_file_drive];
+    if (!file || !file.tabs) return balasanError('BACKUP_FILE_HILANG', 'Berkas cadangan tidak ditemukan.');
+    db.pengaturan.mode_pemeliharaan = 'ya';
+    const pra = buatBackupDemoInternal(sesi, 'sebelum_operasi', `Otomatis sebelum restore dari "${target.nama_file}"`);
+    const idSesiRestore = buatIdDemo('RST');
+    db._sesi_restore = {
+      id_sesi_restore: idSesiRestore,
+      id_backup: target.id_backup,
+      id_file_drive: target.id_file_drive,
+      daftar_tab: SKEMA_TAB_DEMO_ORDER.filter((t) => t !== 'backup' && Array.isArray(file.tabs[t])),
+      selesai_tab: []
+    };
+    simpanDbDemo(db);
+    return balasanSukses({
+      id_sesi_restore: idSesiRestore,
+      id_backup_pra_operasi: pra.id_backup,
+      daftar_tab: db._sesi_restore.daftar_tab
+    });
+  }
+
+  if (aksi === 'prosesLangkahRestoreTab') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const sr = db._sesi_restore;
+    if (!sr || sr.id_sesi_restore !== String(data.id_sesi_restore || '').trim()) {
+      return balasanError('SESI_RESTORE_TIDAK_ADA', 'Tidak ada sesi pemulihan aktif.');
+    }
+    const namaTab = String(data.nama_tab || '').trim();
+    const file = db._drive_files[sr.id_file_drive];
+    if (!file || !file.tabs || !Array.isArray(file.tabs[namaTab])) {
+      return balasanError('TAB_SUMBER_HILANG', `Tab "${namaTab}" tidak ada di cadangan.`);
+    }
+    const barisSumber = JSON.parse(JSON.stringify(file.tabs[namaTab]));
+    if (namaTab === 'pengaturan') {
+      const petaBaru = {};
+      for (const item of barisSumber) {
+        if (item.kunci) petaBaru[item.kunci] = item.nilai;
+      }
+      db.pengaturan = { ...PENGATURAN_AWAL_DEMO, ...petaBaru, mode_pemeliharaan: 'ya' };
+    } else if (namaTab !== 'backup') {
+      db[namaTab] = barisSumber;
+    }
+    if (!sr.selesai_tab.includes(namaTab)) sr.selesai_tab.push(namaTab);
+    simpanDbDemo(db);
+    return balasanSukses({
+      nama_tab: namaTab,
+      jumlah_baris_dipulihkan: barisSumber.length,
+      selesai_jumlah: sr.selesai_tab.length,
+      total_tab: sr.daftar_tab.length
+    });
+  }
+
+  if (aksi === 'selesaikanSesiRestore') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Akses ditolak.');
+    const nonaktifkan = data.nonaktifkan_pemeliharaan !== undefined ? Boolean(data.nonaktifkan_pemeliharaan) : true;
+    if (nonaktifkan) db.pengaturan.mode_pemeliharaan = 'tidak';
+    db._sesi_restore = null;
+    simpanDbDemo(db);
+    return balasanSukses({ selesai: true, mode_pemeliharaan_aktif: !nonaktifkan });
+  }
+
+  // --- TUTUP TAHUN AJARAN ---
+  if (aksi === 'pratinjauTutupTahunAjaran') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Hanya Admin yang dapat mengakses penutupan tahun ajaran.');
+    const idTa = String(data.id_ta || '').trim();
+    const daftarTa = [...(db.tahun_ajaran || [])].sort((a, b) => (a.aktif !== b.aktif ? (a.aktif ? -1 : 1) : b.nama.localeCompare(a.nama)));
+    const taTarget = daftarTa.find((t) => (idTa ? t.id_ta === idTa : !t.aktif && t.status_tutup !== 'ditutup')) || daftarTa[0] || null;
+    const arsipValid = new Set(
+      (db.arsip || [])
+        .filter((a) => a.jenis === 'snapshot_json' && a.status_arsip === 'aktif' && a.status_verifikasi === 'terverifikasi')
+        .map((a) => a.id_kegiatan)
+    );
+    const kegTa = taTarget ? (db.kegiatan || []).map(normalisasiKegDemo).filter((k) => k.id_ta === taTarget.id_ta) : [];
+    const setKeg = new Set(kegTa.map((k) => k.id_kegiatan));
+    const rincian_kegiatan = kegTa.map((k) => {
+      const punya = arsipValid.has(k.id_kegiatan);
+      return { id_kegiatan: k.id_kegiatan, nama: k.nama, semester: k.semester, status: k.status, punya_arsip_terverifikasi: punya, siap: k.status === 'diarsipkan' && punya };
+    });
+    const belum_siap = rincian_kegiatan.filter((r) => !r.siap);
+    const jumlah_baris_nilai_aktif = (db.nilai || []).filter((n) => setKeg.has(n.id_kegiatan)).length;
+    return balasanSukses({
+      daftar_tahun_ajaran: daftarTa,
+      tahun_ajaran_target: taTarget,
+      total_kegiatan: kegTa.length,
+      rincian_kegiatan,
+      belum_siap,
+      semua_kegiatan_diarsipkan: taTarget ? belum_siap.length === 0 : false,
+      jumlah_baris_nilai_aktif
+    });
+  }
+
+  if (aksi === 'eksekusiTutupTahunAjaran') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Hanya Admin yang dapat menutup tahun ajaran.');
+    const idTa = String(data.id_ta || '').trim();
+    const pangkasNilai = Boolean(data.pangkas_nilai);
+    const taTarget = (db.tahun_ajaran || []).find((t) => t.id_ta === idTa);
+    if (!taTarget) return balasanError('TA_TIDAK_ADA', 'Tahun ajaran tidak ditemukan.');
+    const harapan = `TUTUP ${taTarget.nama}`.toUpperCase();
+    if (String(data.konfirmasi || '').trim().toUpperCase() !== harapan) {
+      return balasanError('KONFIRMASI_TIDAK_COCOK', `Ketik tepat "${harapan}" untuk menutup tahun ajaran.`);
+    }
+    const arsipValid = new Set(
+      (db.arsip || [])
+        .filter((a) => a.jenis === 'snapshot_json' && a.status_arsip === 'aktif' && a.status_verifikasi === 'terverifikasi')
+        .map((a) => a.id_kegiatan)
+    );
+    const kegTa = (db.kegiatan || []).map(normalisasiKegDemo).filter((k) => k.id_ta === idTa);
+    const masalah = kegTa.filter((k) => k.status !== 'diarsipkan' || !arsipValid.has(k.id_kegiatan)).map((k) => k.nama);
+    if (masalah.length > 0) {
+      return balasanError('KEGIATAN_BELUM_DIARSIPKAN', `Masih ada kegiatan yang belum diarsipkan: ${masalah.join(', ')}`);
+    }
+    const pra = buatBackupDemoInternal(sesi, 'sebelum_operasi', `Otomatis sebelum tutup tahun ajaran ${taTarget.nama}`);
+    const waktu = new Date().toISOString().replace('T', ' ').slice(0, 19);
+    const setKeg = new Set(kegTa.map((k) => k.id_kegiatan));
+    const jumlah_dipangkas = { nilai: 0, status_input: 0, status_siswa_kegiatan: 0, kktp_mapel: 0 };
+    if (pangkasNilai && setKeg.size > 0) {
+      for (const tab of ['nilai', 'status_input', 'status_siswa_kegiatan', 'kktp_mapel']) {
+        const asal = db[tab] || [];
+        const sisa = asal.filter((r) => !setKeg.has(r.id_kegiatan));
+        jumlah_dipangkas[tab] = asal.length - sisa.length;
+        db[tab] = sisa;
+      }
+    }
+    taTarget.status_tutup = 'ditutup';
+    taTarget.ditutup_pada = waktu;
+    taTarget.ditutup_oleh = sesi.nama_lengkap;
+    if (pangkasNilai) taTarget.dipangkas_pada = waktu;
+    db.log.push({ waktu, id_pengguna: sesi.id_pengguna, aksi: 'TUTUP_TAHUN_AJARAN', rincian: `${taTarget.nama} (pangkas=${pangkasNilai})` });
+    simpanDbDemo(db);
+    return balasanSukses({
+      id_ta: idTa,
+      nama_ta: taTarget.nama,
+      status_tutup: 'ditutup',
+      id_backup_pra_operasi: pra.id_backup,
+      pangkas_nilai: pangkasNilai,
+      jumlah_dipangkas
+    });
+  }
+
+  // --- KEPEMILIKAN & AKSES FOLDER DRIVE ---
+  if (aksi === 'ambilInfoKepemilikanDanAkses') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Hanya Admin yang dapat melihat kepemilikan dan akses.');
+    return balasanSukses(JSON.parse(JSON.stringify(db._akses_drive)));
+  }
+
+  if (aksi === 'kelolaAksesFolderBackupArsip') {
+    if (!punyaAkses(['admin'])) return balasanError('AKSES_DITOLAK', 'Hanya Admin yang dapat mengelola akses folder Drive.');
+    const email = String(data.email || '').trim().toLowerCase();
+    const operasi = String(data.operasi || 'tambah').trim().toLowerCase();
+    const peranDrive = String(data.peran_drive || 'editor').trim().toLowerCase();
+    const targetFolder = String(data.target || 'keduanya').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return balasanError('EMAIL_TIDAK_VALID', 'Masukkan alamat email Google / belajar.id yang valid.');
+    if (!['tambah', 'hapus'].includes(operasi)) return balasanError('OPERASI_TIDAK_VALID', 'Operasi tidak valid.');
+    if (!['editor', 'viewer'].includes(peranDrive)) return balasanError('PERAN_DRIVE_SALAH', 'Peran akses tidak valid.');
+
+    const daftarTarget = [];
+    if (targetFolder === 'arsip') daftarTarget.push(db._akses_drive.folder_arsip);
+    else if (targetFolder === 'backup') daftarTarget.push(db._akses_drive.folder_backup);
+    else daftarTarget.push(db._akses_drive.folder_arsip, db._akses_drive.folder_backup);
+
+    for (const f of daftarTarget) {
+      f.editors = (f.editors || []).filter((e) => e !== email);
+      f.viewers = (f.viewers || []).filter((e) => e !== email);
+      if (operasi === 'tambah') {
+        if (peranDrive === 'editor') f.editors.push(email);
+        else f.viewers.push(email);
+      }
+    }
+    db.log.push({ waktu: new Date().toISOString().replace('T', ' ').slice(0, 19), id_pengguna: sesi.id_pengguna, aksi: 'KELOLA_AKSES_DRIVE', rincian: `${operasi} ${peranDrive} ${email}` });
+    simpanDbDemo(db);
+    return balasanSukses(JSON.parse(JSON.stringify(db._akses_drive)));
   }
 
   return balasanError('AKSI_TIDAK_DIKENAL', `Aksi "${aksi}" tidak dikenali.`);

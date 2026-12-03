@@ -34,11 +34,14 @@ import {
   segarkanIkon,
   tampilkanToast
 } from './ui.js';
+import { renderHalamanArsip } from './pages/arsip.js';
+import { renderHalamanBackup } from './pages/backup.js';
 import { renderHalamanBeranda } from './pages/beranda.js';
 import { renderHalamanGantiPassword } from './pages/ganti-password.js';
 import { renderHalamanImporNilai } from './pages/impor-nilai.js';
 import { renderHalamanInputNilai } from './pages/input-nilai.js';
 import { renderHalamanKegiatan } from './pages/kegiatan.js';
+import { renderHalamanKepemilikan } from './pages/kepemilikan.js';
 import { renderHalamanLaporan } from './pages/laporan.js';
 import { renderHalamanLogin } from './pages/login.js';
 import { renderHalamanMaster } from './pages/master.js';
@@ -47,6 +50,7 @@ import { renderHalamanPengaturan } from './pages/pengaturan.js';
 import { renderHalamanProgresNilai } from './pages/progres-nilai.js';
 import { renderHalamanSiswa } from './pages/siswa.js';
 import { renderHalamanTahapBerikutnya } from './pages/tahap-berikutnya.js';
+import { renderHalamanTutupTahun } from './pages/tutup-tahun.js';
 
 const akar = document.getElementById('akar-aplikasi');
 
@@ -61,7 +65,11 @@ const JUDUL_HALAMAN = {
   progres: 'Pemantauan Progres Input',
   'impor-nilai': 'Impor Excel Guru',
   pemantauan: 'Pemantauan Nilai',
-  laporan: 'Unduh Laporan Resmi'
+  laporan: 'Unduh Laporan Resmi',
+  arsip: 'Arsip Kegiatan',
+  backup: 'Backup & Restore',
+  'tutup-tahun': 'Tutup Tahun Ajaran',
+  kepemilikan: 'Kepemilikan & Akses Drive'
 };
 
 const JUDUL_SUB_PEMANTAUAN = {
@@ -146,7 +154,8 @@ function susunGrupMenu() {
       { label: 'Impor Excel Guru', hash: '#impor-nilai', ikon: 'file-spreadsheet', aktif: true },
       { label: 'Unduh Laporan Resmi', hash: '#laporan', ikon: 'printer', aktif: true },
       { label: 'Publikasi Nilai', hash: '#kegiatan/publikasi', ikon: 'globe', aktif: true },
-      { label: 'Riwayat Cek Nilai', hash: '#kegiatan/riwayat-akses', ikon: 'history', aktif: true }
+      { label: 'Riwayat Cek Nilai', hash: '#kegiatan/riwayat-akses', ikon: 'history', aktif: true },
+      { label: 'Arsip Kegiatan', hash: '#arsip', ikon: 'archive', aktif: true }
     ];
     if (!punyaPeran('admin')) {
       itemStandar.push(
@@ -180,7 +189,8 @@ function susunGrupMenu() {
       judul: 'Kepala Sekolah',
       item: [
         { label: 'Jadwal Kegiatan', hash: '#kegiatan/daftar', ikon: 'calendar-check', aktif: true },
-        { label: 'Pantau Progres (Lihat)', hash: '#progres', ikon: 'bar-chart-2', aktif: true }
+        { label: 'Pantau Progres (Lihat)', hash: '#progres', ikon: 'bar-chart-2', aktif: true },
+        { label: 'Arsip Kegiatan (Lihat)', hash: '#arsip', ikon: 'archive', aktif: true }
       ]
     });
   }
@@ -199,7 +209,9 @@ function susunGrupMenu() {
         { label: 'Data Siswa', hash: '#siswa/daftar', ikon: 'graduation-cap', aktif: true },
         { label: 'PIN Siswa', hash: '#siswa/pin', ikon: 'key-round', aktif: true },
         { label: 'Wizard Naik Kelas', hash: '#siswa/naik-kelas', ikon: 'arrow-up-right', aktif: true },
-        { label: 'Arsip & Cadangan', hash: '#tahap/arsip-backup', ikon: 'archive', tahap: '6A' }
+        { label: 'Backup & Restore', hash: '#backup', ikon: 'hard-drive', aktif: true },
+        { label: 'Tutup Tahun Ajaran', hash: '#tutup-tahun', ikon: 'folder-lock', aktif: true },
+        { label: 'Kepemilikan & Akses', hash: '#kepemilikan', ikon: 'shield-check', aktif: true }
       ]
     });
   }
@@ -282,6 +294,10 @@ function renderKerangkaDanHalaman(rute, parameter) {
         (item.hash === '#progres' && hashSekarang.startsWith('#progres/')) ||
         (item.hash === '#laporan' && hashSekarang.startsWith('#laporan')) ||
         (item.hash === '#laporan/kelas' && hashSekarang.startsWith('#laporan')) ||
+        (item.hash === '#arsip' && hashSekarang.startsWith('#arsip')) ||
+        (item.hash === '#backup' && hashSekarang.startsWith('#backup')) ||
+        (item.hash === '#tutup-tahun' && hashSekarang.startsWith('#tutup-tahun')) ||
+        (item.hash === '#kepemilikan' && hashSekarang.startsWith('#kepemilikan')) ||
         (item.hash === '#pemantauan/kelas' && (hashSekarang === '#pemantauan' || hashSekarang.startsWith('#pemantauan/kelas')));
       const btnMenu = buatElemen('button', {
         type: 'button',
@@ -471,14 +487,40 @@ function renderKerangkaDanHalaman(rute, parameter) {
     renderHalamanPemantauan(kontenUtama, parameter);
   } else if (rute === 'laporan') {
     renderHalamanLaporan(kontenUtama, parameter);
+  } else if (rute === 'arsip') {
+    renderHalamanArsip(kontenUtama, parameter);
+  } else if (rute === 'backup') {
+    renderHalamanBackup(kontenUtama, parameter);
+  } else if (rute === 'tutup-tahun') {
+    renderHalamanTutupTahun(kontenUtama, parameter);
+  } else if (rute === 'kepemilikan') {
+    renderHalamanKepemilikan(kontenUtama, parameter);
   } else if (rute === 'tahap') {
     renderHalamanTahapBerikutnya(kontenUtama, parameter);
   } else {
     renderHalamanBeranda(kontenUtama);
   }
 
+  const spandukPemeliharaan =
+    punyaPeran('admin') && (pengaturan.mode_pemeliharaan === true || pengaturan.mode_pemeliharaan === 'ya')
+      ? buatElemen('div', { className: 'spanduk-pemeliharaan', role: 'status' }, [
+          buatElemen('div', { className: 'spanduk-pemeliharaan-kiri' }, [
+            ikonLucide('wrench'),
+            buatElemen('span', {
+              textContent: 'Mode Pemeliharaan AKTIF: Guru, Kepsek, Standar Penilaian, dan Portal Cek Nilai sedang dibatasi sementara.'
+            })
+          ]),
+          buatElemen('button', {
+            type: 'button',
+            className: 'tombol tombol-sekunder tombol-kecil',
+            onClick: () => navigasiKe('#backup')
+          }, [buatElemen('span', { textContent: 'Kelola di Backup & Restore' })])
+        ])
+      : null;
+
   const areaUtama = buatElemen('div', { className: 'area-utama' }, [
     topbar,
+    spandukPemeliharaan,
     kontenUtama
   ]);
 
